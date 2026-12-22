@@ -35,4 +35,4 @@ Every chip plays the same 33 second list of SID register writes, starting with t
 
 ## Releasing
 
-Push a tag such as `v0.1.0`. GitHub builds the exe on Windows, opens it to check that it works, and attaches it to a release.
+On GitHub, open Actions, choose Windows app, then Run workflow, and enter a version such as `v0.1.0`. GitHub builds the exe on Windows, opens it to check that it works, and attaches it to a release.
