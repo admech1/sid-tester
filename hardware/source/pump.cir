@@ -1,0 +1,75 @@
+* pump + LDO + VDD regulator
+.param IVCC=90m IVDD=30m T=5u VU=4.7
+VU usb 0 {VU}
+RU usb v5 0.1
+CV v5 0 40u
+VP pp 0 PULSE(3.3 0 1u 20n 20n 2.3u {T})
+VN pn 0 PULSE(0 3.3 3.45u 20n 20n 2.3u {T})
+CGP pp gp 100n
+RGP gp v5 10k
+DGP gp v5 D4148
+RGN pn 0 10k
+M1 clk gp v5 v5 PM
+M2 clk pn 0 0 NM
+.model PM VDMOS(pchan vto=-1.0 kp=18 rd=20m rs=15m cgs=600p cgdmax=250p cgdmin=60p cjo=200p is=1e-12)
+.model NM VDMOS(nchan vto=1.0 kp=30 rd=12m rs=10m cgs=600p cgdmax=200p cgdmin=50p cjo=200p is=1e-12)
+.model DS D(is=2u rs=0.1 n=1.05 cjo=120p)
+.model D4148 D(is=4n rs=0.6 n=1.9)
+D1 v5 a1 DS
+C1 a1 clk 18u
+D2 a1 vp1 DS
+CR1 vp1 0 25u
+D3 vp1 a2 DS
+C2 a2 clk 7u
+D4 a2 vp2 DS
+CR2 vp2 0 6u
+D5 vp2 a3 DS
+C3 a3 clk 6u
+D6 a3 vpump DS
+CR3 vpump 0 9u
+CN clk n1 9u
+D7 n1 0 DS
+D8 vneg n1 DS
+CRN vneg 0 9u
+IN 0 vneg 16m
+RS1 vp1 vs 5
+Bldo vs 0 I = {IVCC+21m}*(1-exp(-V(vs)/1))
+* VDD reg
+Rb vpump b 1.5k
+Q3 vpump b e QN
+RS e vdd 10
+Q4 b e vdd QS
+.model QN NPN(bf=200 is=1e-13 cje=100p cjc=40p tf=2n vaf=80)
+.model QS NPN(bf=200 is=1e-14 tf=0.5n cje=8p cjc=4p)
+Cc b fb 100n
+Ra vdd fb 3.9k
+Rx fb 0 1.03125k
+* 431: gm into cathode with pole
+B1 x 0 I = -1.0*(V(fb)-2.495)
+Rx1 x 0 1k
+Cx x 0 100n
+B2 b 0 I = min(0.1,max(0,1m*V(x)))
+Cd vdd 0 9u
+IL vdd 0 PWL(0 0 12m 0 12.01m {IVDD} 16m {IVDD} 16.01m {IVDD+10m})
+D9 vdd b D4148
+.tran 0.1u 20m 0 0.1u
+.option reltol=3e-3
+.control
+run
+meas tran vp1 avg v(vp1) from=18m to=20m
+meas tran vs avg v(vs) from=18m to=20m
+meas tran vpump avg v(vpump) from=18m to=20m
+meas tran vneg avg v(vneg) from=18m to=20m
+meas tran vdd avg v(vdd) from=18m to=20m
+linearize v(vdd) v(vpump)
+let a=v(vdd)
+print a[5000] a[10000] a[15000] a[20000] a[30000] a[60000] a[110000] a[120100] a[120300] a[121000] a[130000] a[160050] a[160300] a[170000]
+print maximum(a)
+let c=a[170000]
+meas tran rip pp a from=18m to=20m
+meas tran vddmax max v(vdd)
+meas tran vddmin min v(vdd) from=11.9m to=20m
+meas tran iusb avg i(VU) from=18m to=20m
+meas tran gpmin min v(gp) from=18m to=20m
+.endc
+.end

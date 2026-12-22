@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SID chip compare</title>
+<meta name="claude:search" content="A listening bench for Commodore 64 SID sound chips. Pick two chips, switch between them while the same test sound plays, and see where and how strongly they differ, in plain words and pictures. Includes a chip catalogue, a similarity grid and a blind listening test. Demo chips are simulated.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--case:light-dark(#b8ab93,#39332a);--caseink:light-dark(#1d1914,#f0e9dc);--bg:light-dark(#e6e1d7,#151311);--panel:light-dark(#fff,#1f1d1a);--ink:light-dark(#1d1a16,#f1ede5);--soft:light-dark(#5e574c,#b3aa9b);--line:light-dark(#d3ccbe,#3a352e);--fill:light-dark(#f1ede5,#2b2823);--A:light-dark(#2a78d6,#3987e5);--B:light-dark(#eb6834,#d95926);--key:light-dark(#2f2923,#efe7d8);--keyink:light-dark(#fff,#1d1914)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2}h3{font-size:16px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--A);outline-offset:2px}
+input,textarea{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:10px 12px;width:100%}
+.key{background:var(--key);color:var(--keyink);border-color:var(--key);font-weight:600}
+.wrap{max-width:1240px;margin:auto;padding-inline:20px}
+.soft{color:var(--soft)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.case{background:var(--case);color:var(--caseink)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:14px}
+h1{font-size:24px;line-height:1.1;margin-right:auto}
+nav{display:flex;gap:4px}nav button{background:none;border-color:transparent}nav button[aria-selected=true]{background:var(--key);color:var(--keyink)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.62fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:10px 30px}
+.pick svg{width:100%;height:auto;display:block}
+.pick label{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pick select{flex:1;color:var(--ink)}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;flex:none}
+.tag.a{background:var(--A)}.tag.b{background:var(--B)}
+.verdict{text-align:center}.verdict b{display:block;font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin-block:4px 8px}
+.verdict button{margin-top:12px;background:none;border-color:currentColor}
+.player{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.player .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:10px}
+.ab{display:flex;border:2px solid var(--key);border-radius:8px;overflow:hidden}
+.ab button{border:0;border-radius:0;min-width:84px;font-weight:700;font-size:18px}
+.ab [aria-pressed=true]{color:#fff}.ab #hearA[aria-pressed=true]{background:var(--A)}.ab #hearB[aria-pressed=true]{background:var(--B)}
+.check{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--key)}
+#now{flex:1 1 200px}#now b{display:block;line-height:1.2}
+#play{min-width:96px}
+main{padding-block:24px 60px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.panel{background:var(--panel);border-radius:10px;padding:18px 20px}
+.stack-v{display:grid;gap:24px}
+.hear{list-style:none;margin:12px 0 0;padding:0}.hear li{border-top:1px solid var(--line)}
+.hear button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:11px 4px;width:100%;cursor:pointer}
+.hear button:hover{background:var(--fill)}.hear button:focus-visible{outline:3px solid var(--A)}
+.tri{width:0;height:0;border:8px solid transparent;border-left:13px solid var(--soft);margin:4px 0 0 8px}
+.sounds{margin-top:10px}.sounds button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 34% 92px;gap:12px;align-items:center;width:100%;min-height:44px;padding:4px 8px;cursor:pointer;border-radius:6px}
+.sounds button:hover{background:var(--fill)}.sounds button[aria-pressed=true]{background:var(--key);color:var(--keyink)}.sounds button:focus-visible{outline:3px solid var(--A)}
+.bar{height:10px;border-radius:0 4px 4px 0;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:0 4px 4px 0}
+.sounds em{font-style:normal;font-size:14px;text-align:right}
+.pic{position:relative;margin-top:6px;margin-left:52px;cursor:crosshair}.pic canvas{display:block;width:100%;height:100%;border-radius:4px}
+.pic .y{white-space:nowrap;position:absolute;right:100%;margin-right:8px;font-size:13px;color:var(--soft);transform:translateY(-50%)}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none;left:0}
+.ticks{position:relative;height:22px;margin-left:52px;font-size:13px;color:var(--soft);overflow:hidden}.ticks span{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--line);padding-left:5px}
+.keyrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);margin-top:4px}
+.keyrow i{height:10px;flex:0 1 160px;border-radius:3px}
+.chart{width:100%;height:230px;display:block;margin-top:6px;overflow:visible}.chart text{font-size:13px;fill:var(--soft)}.chart .g{stroke:var(--line)}
+.chart .la{stroke:var(--A);fill:none;stroke-width:2}.chart .lb{stroke:var(--B);fill:none;stroke-width:2}
+.legend{display:flex;gap:18px;font-size:14px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:middle;background:var(--c)}
+#tip{position:fixed;z-index:20;background:var(--key);color:var(--keyink);padding:7px 10px;border-radius:6px;font-size:14px;pointer-events:none;max-width:260px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}thead th{border:0;font-weight:600;font-size:14px;color:var(--soft)}td.n{white-space:nowrap}td button{white-space:nowrap;padding:0 10px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.mat{width:auto}.mat td,.mat th{border:0;padding:1px}.mat td button{all:unset;display:grid;place-items:center;width:58px;height:46px;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}.mat td button:focus-visible{outline:3px solid var(--B)}.mat th{font-size:14px;font-weight:400;padding:4px 10px 4px 0;max-width:210px}.mat thead th{padding:4px;text-align:center;max-width:58px;color:var(--ink)}
+dialog{border:0;border-radius:12px;padding:24px;width:min(560px,94vw);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px}dialog label:not(.check){display:grid;gap:5px;font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.err{color:light-dark(#b3261e,#ff8a80);font-weight:600}
+#blind{border-top:1px solid var(--line);background:var(--fill)}#blind .wrap{padding-block:12px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--key);color:var(--keyink);padding:12px 18px;border-radius:8px;z-index:30;max-width:92vw}
+ol{padding-left:22px}ol li{margin-bottom:6px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:1fr 1fr;gap:14px}.verdict{grid-row:1;grid-column:1/-1}.pick label{gap:6px}.pick select{padding:0 6px}}
+@media(max-width:900px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0;text-align:left!important;display:grid;grid-template-columns:8.5em 1fr;gap:8px}.stack td::before{content:attr(data-l);color:var(--soft)}}
+@media(max-width:600px){.wrap{padding-inline:16px}.panel{padding:16px 14px}.sounds button{grid-template-columns:minmax(0,1fr) 24% 86px;gap:8px}nav button{padding:0 10px}.ab button{min-width:62px}table{font-size:14px}.two{grid-template-columns:1fr}.player{position:static}}
+</style></head><body>
+<header class="case"><div class="wrap"><h1>SID chip compare</h1>
+<nav role="tablist"><button role="tab" id="t-compare">Compare</button><button role="tab" id="t-catalogue">Catalogue</button><button role="tab" id="t-sounds">Test sounds</button></nav>
+<button class="key" id="add">Add a chip</button></div></header>
+
+<div id="v-compare">
+<div class="case"><div class="wrap pair">
+<div class="pick"><div id="picA"></div><label><span class="tag a">A</span><select id="selA" aria-label="Chip A"></select></label></div>
+<div class="verdict" aria-live="polite"><span>Between these two chips</span><b id="vWord">Listening…</b><span id="vMore"></span><br><button id="swap">Swap A and B</button></div>
+<div class="pick"><div id="picB"></div><label><span class="tag b">B</span><select id="selB" aria-label="Chip B"></select></label></div>
+</div></div>
+<div class="player"><div class="wrap">
+<button class="key" id="play">Play</button>
+<div class="ab" role="group" aria-label="Which chip you hear"><button id="hearA" aria-pressed="true">A</button><button id="hearB" aria-pressed="false">B</button></div>
+<div id="now"><b id="nowName"></b><span class="soft small" id="nowTime"></span></div>
+<select id="part" aria-label="Part of the sound"></select>
+<label class="check"><input type="checkbox" id="loop" checked>Loop</label>
+<label class="check"><input type="checkbox" id="match" checked>Match loudness</label>
+<button id="blindBtn">Blind test</button></div>
+<div id="blind" hidden><div class="wrap"></div></div></div>
+<main class="wrap"><div class="cols">
+<div class="stack-v">
+<section class="panel"><h2>What you should hear</h2><ul class="hear" id="hear"></ul></section>
+<section class="panel"><h2>Difference by sound</h2><div class="sounds" id="sounds"></div></section>
+<section class="panel"><h2>Measurements</h2><div class="scroll"><table><thead><tr><th></th><th class="n">A</th><th class="n">B</th></tr></thead><tbody id="nums"></tbody></table></div></section>
+</div>
+<div class="stack-v">
+<section class="panel"><h2 id="picTitle"></h2><p class="soft small">Left to right is time, bottom to top is bass to treble. Click to jump there.</p>
+<div class="pic" id="pD" style="height:210px"></div><div class="ticks" id="ticks"></div>
+<div class="keyrow"><span>A louder</span><i id="ramp"></i><span>B louder</span></div>
+<div class="cols" style="grid-template-columns:1fr;gap:12px;margin-top:14px"><div><h3>A on its own</h3><div class="pic" id="pA" style="height:86px"></div></div><div><h3>B on its own</h3><div class="pic" id="pB" style="height:86px"></div></div></div></section>
+<section class="panel"><h2 id="c1T"></h2><p class="soft small" id="c1S"></p><div class="legend" id="lg1"></div><svg class="chart" id="c1" role="img"></svg></section>
+<section class="panel"><h2>Tone balance</h2><p class="soft small">Average level at each pitch, as the ear weighs it.</p><div class="legend" id="lg2"></div><svg class="chart" id="c2" role="img"></svg></section>
+<section class="panel"><h2>Your notes on this pair</h2><textarea id="note" rows="3" style="margin-top:10px" placeholder="What did you hear?"></textarea><div id="pairLog" class="small soft" style="margin-top:8px"></div></section>
+</div></div></main></div>
+
+<div id="v-catalogue" hidden><main class="wrap stack-v">
+<section class="panel"><div class="row"><h2 style="margin-right:auto">Your chips</h2><input id="find" type="search" placeholder="Search name, marking, notes" aria-label="Search chips" style="max-width:280px">
+<select id="sort" aria-label="Sort by"><option value="name">Sort by name</option><option value="like">Sort by likeness to chip A</option><option value="cut">Sort by filter, dull to bright</option><option value="digi">Sort by sampled drum level</option></select></div>
+<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Chip</th><th>Type</th><th>Voices</th><th class="n">Filter half way</th><th class="n">Sampled drums</th><th class="n">Hiss</th><th>Most like</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+<p class="soft small" style="margin-top:10px">Drums and hiss are in dB compared with the chip's own sawtooth.</p></section>
+<section class="panel"><h2>How different is every pair?</h2><p class="soft small">Average difference in dB. Under 1.5 is hard to hear, over 6 is obvious. Click a square to compare that pair.</p><div class="scroll" id="matrix" style="margin-top:12px"></div></section>
+<section class="row"><button id="backup" class="dl">Save a backup file</button><button id="restore">Restore a backup</button><button id="demoBtn"></button><input type="file" id="restoreFile" accept=".json" hidden></section>
+</main></div>
+
+<div id="v-sounds" hidden><main class="wrap cols">
+<section class="panel"><h2>The test run</h2><p class="soft" style="margin-top:6px">Every chip plays the same <span id="runLen"></span> second list, so recordings line up exactly.</p><table style="margin-top:12px"><tbody id="runList"></tbody></table></section>
+<div class="stack-v"><section class="panel"><h2>Getting a real chip in</h2><ol style="margin-top:10px"><li>Play the register list on the chip. It is timed writes to $D400 to $D418 for a PAL clock.</li><li>Record the audio pin without automatic gain, and keep the three start beeps.</li><li>Use Add a chip and choose the recording. WAV is best.</li></ol><p class="soft">Direct USB capture from the tester board is not in this version, because the board's firmware has not been written yet.</p><div class="row" style="margin-top:14px"><button id="regs" class="dl">Save register list (CSV)</button><button id="wav" class="dl">Save chip A as WAV</button></div><p class="small soft" id="noDl" hidden style="margin-top:10px">Saving files works in the downloaded copy of this app.</p></section>
+<section class="panel"><h2>How the difference is judged</h2><p style="margin-top:8px">Both recordings are split into 36 pitch bands spaced like the ear's own, then compared moment by moment. Loud bands count more, and anything drowned out by louder sound is ignored.</p><p style="margin-top:10px">Under 1.5 dB is called hard to hear, under 3 slight, under 6 clear, and above that obvious. These limits are a starting guess. The blind test shows what you can really hear.</p></section>
+<section class="panel"><h2>About the demo chips</h2><p style="margin-top:8px">They are simulated with a simplified model, not recorded from real SIDs. They show how the app works and say nothing about any real chip or marking.</p></section></div>
+</main></div>
+
+<dialog id="dlg"><form method="dialog" id="form"><h2 id="dlgT"></h2>
+<label id="fileL">Recording of the test run<input type="file" id="file" accept="audio/*,.wav"></label>
+<label>Name<input id="f-name" maxlength="60" required autocomplete="off"></label>
+<div class="two"><label>Type<select id="f-model"><option>6581</option><option>8580</option><option>6582</option><option>Clone or other</option></select></label><label>Date code<input id="f-date" maxlength="12" autocomplete="off"></label></div>
+<label>Marking on the chip<input id="f-marking" maxlength="30" autocomplete="off"></label>
+<label>Notes<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
+<p class="err" id="dlgE" role="alert"></p>
+<div class="row"><button class="key" id="save" type="submit">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" style="margin-left:auto">Delete chip</button></div></form></dialog>
+<div id="tip" hidden></div><div id="msg" role="status" hidden></div>
+<script id="engine">/*ENGINE*/</script>
+<script>/*UI*/</script>
+</body></html>

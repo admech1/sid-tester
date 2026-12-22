@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SID chip compare</title>
+<meta name="claude:search" content="A listening bench for Commodore 64 SID sound chips. Pick two chips, switch between them while the same test sound plays, and see where and how strongly they differ, in plain words and pictures. Includes a chip catalogue, a similarity grid and a blind listening test. Demo chips are simulated.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--case:light-dark(#b8ab93,#39332a);--caseink:light-dark(#1d1914,#f0e9dc);--bg:light-dark(#e6e1d7,#151311);--panel:light-dark(#fff,#1f1d1a);--ink:light-dark(#1d1a16,#f1ede5);--soft:light-dark(#5e574c,#b3aa9b);--line:light-dark(#d3ccbe,#3a352e);--fill:light-dark(#f1ede5,#2b2823);--A:light-dark(#2a78d6,#3987e5);--B:light-dark(#eb6834,#d95926);--key:light-dark(#2f2923,#efe7d8);--keyink:light-dark(#fff,#1d1914)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2}h3{font-size:16px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--A);outline-offset:2px}
+input,textarea{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:10px 12px;width:100%}
+.key{background:var(--key);color:var(--keyink);border-color:var(--key);font-weight:600}
+.wrap{max-width:1240px;margin:auto;padding-inline:20px}
+.soft{color:var(--soft)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.case{background:var(--case);color:var(--caseink)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:14px}
+h1{font-size:24px;line-height:1.1;margin-right:auto}
+nav{display:flex;gap:4px}nav button{background:none;border-color:transparent}nav button[aria-selected=true]{background:var(--key);color:var(--keyink)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.62fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:10px 30px}
+.pick svg{width:100%;height:auto;display:block}
+.pick label{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pick select{flex:1;color:var(--ink)}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;flex:none}
+.tag.a{background:var(--A)}.tag.b{background:var(--B)}
+.verdict{text-align:center}.verdict b{display:block;font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin-block:4px 8px}
+.verdict button{margin-top:12px;background:none;border-color:currentColor}
+.player{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.player .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:10px}
+.ab{display:flex;border:2px solid var(--key);border-radius:8px;overflow:hidden}
+.ab button{border:0;border-radius:0;min-width:84px;font-weight:700;font-size:18px}
+.ab [aria-pressed=true]{color:#fff}.ab #hearA[aria-pressed=true]{background:var(--A)}.ab #hearB[aria-pressed=true]{background:var(--B)}
+.check{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--key)}
+#now{flex:1 1 200px}#now b{display:block;line-height:1.2}
+#play{min-width:96px}
+main{padding-block:24px 60px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.panel{background:var(--panel);border-radius:10px;padding:18px 20px}
+.stack-v{display:grid;gap:24px}
+.hear{list-style:none;margin:12px 0 0;padding:0}.hear li{border-top:1px solid var(--line)}
+.hear button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:11px 4px;width:100%;cursor:pointer}
+.hear button:hover{background:var(--fill)}.hear button:focus-visible{outline:3px solid var(--A)}
+.tri{width:0;height:0;border:8px solid transparent;border-left:13px solid var(--soft);margin:4px 0 0 8px}
+.sounds{margin-top:10px}.sounds button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 34% 92px;gap:12px;align-items:center;width:100%;min-height:44px;padding:4px 8px;cursor:pointer;border-radius:6px}
+.sounds button:hover{background:var(--fill)}.sounds button[aria-pressed=true]{background:var(--key);color:var(--keyink)}.sounds button:focus-visible{outline:3px solid var(--A)}
+.bar{height:10px;border-radius:0 4px 4px 0;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.bar i{display:block;height:100%;background:currentColor;border-radius:0 4px 4px 0}
+.sounds em{font-style:normal;font-size:14px;text-align:right}
+.pic{position:relative;margin-top:6px;margin-left:52px;cursor:crosshair}.pic canvas{display:block;width:100%;height:100%;border-radius:4px}
+.pic .y{white-space:nowrap;position:absolute;right:100%;margin-right:8px;font-size:13px;color:var(--soft);transform:translateY(-50%)}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none;left:0}
+.ticks{position:relative;height:22px;margin-left:52px;font-size:13px;color:var(--soft);overflow:hidden}.ticks span{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--line);padding-left:5px}
+.keyrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);margin-top:4px}
+.keyrow i{height:10px;flex:0 1 160px;border-radius:3px}
+.chart{width:100%;height:230px;display:block;margin-top:6px;overflow:visible}.chart text{font-size:13px;fill:var(--soft)}.chart .g{stroke:var(--line)}
+.chart .la{stroke:var(--A);fill:none;stroke-width:2}.chart .lb{stroke:var(--B);fill:none;stroke-width:2}
+.legend{display:flex;gap:18px;font-size:14px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:middle;background:var(--c)}
+#tip{position:fixed;z-index:20;background:var(--key);color:var(--keyink);padding:7px 10px;border-radius:6px;font-size:14px;pointer-events:none;max-width:260px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}thead th{border:0;font-weight:600;font-size:14px;color:var(--soft)}td.n{white-space:nowrap}td button{white-space:nowrap;padding:0 10px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.mat{width:auto}.mat td,.mat th{border:0;padding:1px}.mat td button{all:unset;display:grid;place-items:center;width:58px;height:46px;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}.mat td button:focus-visible{outline:3px solid var(--B)}.mat th{font-size:14px;font-weight:400;padding:4px 10px 4px 0;max-width:210px}.mat thead th{padding:4px;text-align:center;max-width:58px;color:var(--ink)}
+dialog{border:0;border-radius:12px;padding:24px;width:min(560px,94vw);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px}dialog label:not(.check){display:grid;gap:5px;font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.err{color:light-dark(#b3261e,#ff8a80);font-weight:600}
+#blind{border-top:1px solid var(--line);background:var(--fill)}#blind .wrap{padding-block:12px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--key);color:var(--keyink);padding:12px 18px;border-radius:8px;z-index:30;max-width:92vw}
+ol{padding-left:22px}ol li{margin-bottom:6px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:1fr 1fr;gap:14px}.verdict{grid-row:1;grid-column:1/-1}.pick label{gap:6px}.pick select{padding:0 6px}}
+@media(max-width:900px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0;text-align:left!important;display:grid;grid-template-columns:8.5em 1fr;gap:8px}.stack td::before{content:attr(data-l);color:var(--soft)}}
+@media(max-width:600px){.wrap{padding-inline:16px}.panel{padding:16px 14px}.sounds button{grid-template-columns:minmax(0,1fr) 24% 86px;gap:8px}nav button{padding:0 10px}.ab button{min-width:62px}table{font-size:14px}.two{grid-template-columns:1fr}.player{position:static}}
+</style></head><body>
+<header class="case"><div class="wrap"><h1>SID chip compare</h1>
+<nav role="tablist"><button role="tab" id="t-compare">Compare</button><button role="tab" id="t-catalogue">Catalogue</button><button role="tab" id="t-sounds">Test sounds</button></nav>
+<button class="key" id="add">Add a chip</button></div></header>
+
+<div id="v-compare">
+<div class="case"><div class="wrap pair">
+<div class="pick"><div id="picA"></div><label><span class="tag a">A</span><select id="selA" aria-label="Chip A"></select></label></div>
+<div class="verdict" aria-live="polite"><span>Between these two chips</span><b id="vWord">Listening…</b><span id="vMore"></span><br><button id="swap">Swap A and B</button></div>
+<div class="pick"><div id="picB"></div><label><span class="tag b">B</span><select id="selB" aria-label="Chip B"></select></label></div>
+</div></div>
+<div class="player"><div class="wrap">
+<button class="key" id="play">Play</button>
+<div class="ab" role="group" aria-label="Which chip you hear"><button id="hearA" aria-pressed="true">A</button><button id="hearB" aria-pressed="false">B</button></div>
+<div id="now"><b id="nowName"></b><span class="soft small" id="nowTime"></span></div>
+<select id="part" aria-label="Part of the sound"></select>
+<label class="check"><input type="checkbox" id="loop" checked>Loop</label>
+<label class="check"><input type="checkbox" id="match" checked>Match loudness</label>
+<button id="blindBtn">Blind test</button></div>
+<div id="blind" hidden><div class="wrap"></div></div></div>
+<main class="wrap"><div class="cols">
+<div class="stack-v">
+<section class="panel"><h2>What you should hear</h2><ul class="hear" id="hear"></ul></section>
+<section class="panel"><h2>Difference by sound</h2><div class="sounds" id="sounds"></div></section>
+<section class="panel"><h2>Measurements</h2><div class="scroll"><table><thead><tr><th></th><th class="n">A</th><th class="n">B</th></tr></thead><tbody id="nums"></tbody></table></div></section>
+</div>
+<div class="stack-v">
+<section class="panel"><h2 id="picTitle"></h2><p class="soft small">Left to right is time, bottom to top is bass to treble. Click to jump there.</p>
+<div class="pic" id="pD" style="height:210px"></div><div class="ticks" id="ticks"></div>
+<div class="keyrow"><span>A louder</span><i id="ramp"></i><span>B louder</span></div>
+<div class="cols" style="grid-template-columns:1fr;gap:12px;margin-top:14px"><div><h3>A on its own</h3><div class="pic" id="pA" style="height:86px"></div></div><div><h3>B on its own</h3><div class="pic" id="pB" style="height:86px"></div></div></div></section>
+<section class="panel"><h2 id="c1T"></h2><p class="soft small" id="c1S"></p><div class="legend" id="lg1"></div><svg class="chart" id="c1" role="img"></svg></section>
+<section class="panel"><h2>Tone balance</h2><p class="soft small">Average level at each pitch, as the ear weighs it.</p><div class="legend" id="lg2"></div><svg class="chart" id="c2" role="img"></svg></section>
+<section class="panel"><h2>Your notes on this pair</h2><textarea id="note" rows="3" style="margin-top:10px" placeholder="What did you hear?"></textarea><div id="pairLog" class="small soft" style="margin-top:8px"></div></section>
+</div></div></main></div>
+
+<div id="v-catalogue" hidden><main class="wrap stack-v">
+<section class="panel"><div class="row"><h2 style="margin-right:auto">Your chips</h2><input id="find" type="search" placeholder="Search name, marking, notes" aria-label="Search chips" style="max-width:280px">
+<select id="sort" aria-label="Sort by"><option value="name">Sort by name</option><option value="like">Sort by likeness to chip A</option><option value="cut">Sort by filter, dull to bright</option><option value="digi">Sort by sampled drum level</option></select></div>
+<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Chip</th><th>Type</th><th>Voices</th><th class="n">Filter half way</th><th class="n">Sampled drums</th><th class="n">Hiss</th><th>Most like</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+<p class="soft small" style="margin-top:10px">Drums and hiss are in dB compared with the chip's own sawtooth.</p></section>
+<section class="panel"><h2>How different is every pair?</h2><p class="soft small">Average difference in dB. Under 1.5 is hard to hear, over 6 is obvious. Click a square to compare that pair.</p><div class="scroll" id="matrix" style="margin-top:12px"></div></section>
+<section class="row"><button id="backup" class="dl">Save a backup file</button><button id="restore">Restore a backup</button><button id="demoBtn"></button><input type="file" id="restoreFile" accept=".json" hidden></section>
+</main></div>
+
+<div id="v-sounds" hidden><main class="wrap cols">
+<section class="panel"><h2>The test run</h2><p class="soft" style="margin-top:6px">Every chip plays the same <span id="runLen"></span> second list, so recordings line up exactly.</p><table style="margin-top:12px"><tbody id="runList"></tbody></table></section>
+<div class="stack-v"><section class="panel"><h2>Getting a real chip in</h2><ol style="margin-top:10px"><li>Play the register list on the chip. It is timed writes to $D400 to $D418 for a PAL clock.</li><li>Record the audio pin without automatic gain, and keep the three start beeps.</li><li>Use Add a chip and choose the recording. WAV is best.</li></ol><p class="soft">Direct USB capture from the tester board is not in this version, because the board's firmware has not been written yet.</p><div class="row" style="margin-top:14px"><button id="regs" class="dl">Save register list (CSV)</button><button id="wav" class="dl">Save chip A as WAV</button></div><p class="small soft" id="noDl" hidden style="margin-top:10px">Saving files works in the downloaded copy of this app.</p></section>
+<section class="panel"><h2>How the difference is judged</h2><p style="margin-top:8px">Both recordings are split into 36 pitch bands spaced like the ear's own, then compared moment by moment. Loud bands count more, and anything drowned out by louder sound is ignored.</p><p style="margin-top:10px">Under 1.5 dB is called hard to hear, under 3 slight, under 6 clear, and above that obvious. These limits are a starting guess. The blind test shows what you can really hear.</p></section>
+<section class="panel"><h2>About the demo chips</h2><p style="margin-top:8px">They are simulated with a simplified model, not recorded from real SIDs. They show how the app works and say nothing about any real chip or marking.</p></section></div>
+</main></div>
+
+<dialog id="dlg"><form method="dialog" id="form"><h2 id="dlgT"></h2>
+<label id="fileL">Recording of the test run<input type="file" id="file" accept="audio/*,.wav"></label>
+<label>Name<input id="f-name" maxlength="60" required autocomplete="off"></label>
+<div class="two"><label>Type<select id="f-model"><option>6581</option><option>8580</option><option>6582</option><option>Clone or other</option></select></label><label>Date code<input id="f-date" maxlength="12" autocomplete="off"></label></div>
+<label>Marking on the chip<input id="f-marking" maxlength="30" autocomplete="off"></label>
+<label>Notes<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
+<p class="err" id="dlgE" role="alert"></p>
+<div class="row"><button class="key" id="save" type="submit">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" style="margin-left:auto">Delete chip</button></div></form></dialog>
+<div id="tip" hidden></div><div id="msg" role="status" hidden></div>
+<script id="engine">
+// Test run, SID simulator and listening analysis. No DOM in this file, so it also runs in Node.
+const SR = 44100, CLOCK = 985248;
+
+/* ---------- The test run: one fixed list of SID register writes ---------- */
+// Every chip plays exactly this list. The tester firmware should play it too (see "Test sounds" in the app).
+function buildRun() {
+  const w = [], tests = [];
+  let t = 0.2;
+  const put = (at, reg, val) => w.push([at, reg, val & 255]);
+  const freq = (at, v, hz) => { const f = Math.min(65535, Math.round(hz * 16777216 / CLOCK)); put(at, v * 7, f); put(at, v * 7 + 1, f >> 8); };
+  const pw = (at, v, x) => { put(at, v * 7 + 2, x); put(at, v * 7 + 3, x >> 8); };
+  const ctl = (at, v, x) => put(at, v * 7 + 4, x);
+  const adsr = (at, v, ad, sr) => { put(at, v * 7 + 5, ad); put(at, v * 7 + 6, sr); };
+  const cut = (at, c) => { c = Math.max(0, Math.min(2047, Math.round(c))); put(at, 21, c & 7); put(at, 22, c >> 3); };
+  const res = (at, r, route) => put(at, 23, r << 4 | route);
+  const mode = (at, m, vol = 15) => put(at, 24, m | vol);
+  const reset = at => { for (let r = 0; r < 24; r++) put(at, r, 0); mode(at, 0); };
+  const TRI = 16, SAW = 32, PUL = 64, NOI = 128;
+  const test = (id, name, hear, fn) => {
+    reset(t); t += 0.06;
+    const T = { id, name, hear, t0: t, parts: [] };
+    const part = (label, dur, f) => { T.parts.push({ label, t0: t, t1: t + dur }); f(t, dur); t += dur; };
+    fn(part); T.t1 = t; tests.push(T);
+  };
+  const tone = (at, dur, v, wave, hz, width = 2048) => { freq(at, v, hz); pw(at, v, width); adsr(at, v, 0, 0xf0); ctl(at, v, wave | 1); ctl(at + dur - 0.02, v, wave); };
+
+  // Start marker: 1 kHz on all three voices, so one dead voice cannot hide it.
+  reset(0);
+  const marker = t;
+  for (const [a, d] of [[0, .1], [.2, .1], [.4, .3]]) for (let v = 0; v < 3; v++) {
+    freq(marker, v, 1000); pw(marker, v, 2048); adsr(marker, v, 0, 0xf0); ctl(marker + a, v, PUL | 1); ctl(marker + a + d, v, PUL);
+  }
+  t += 0.9;
+
+  test('voices', 'Each voice alone', 'Dead or weak voices', p => {
+    for (let v = 0; v < 3; v++) p('Voice ' + (v + 1), .6, (a, d) => tone(a, d, v, SAW, 220));
+  });
+  test('waves', 'Basic waveforms', 'Tone of the plain sounds', p => {
+    for (const [n, x] of [['Triangle', TRI], ['Sawtooth', SAW], ['Pulse', PUL], ['Noise', NOI]]) p(n, .6, (a, d) => tone(a, d, 0, x, x === NOI ? 1500 : 220));
+  });
+  test('combined', 'Combined waveforms', 'Two waveforms switched on together, where chips vary a lot', p => {
+    for (const [n, x] of [['Triangle + sawtooth', TRI | SAW], ['Triangle + pulse', TRI | PUL], ['Sawtooth + pulse', SAW | PUL], ['All three', TRI | SAW | PUL]]) p(n, .6, (a, d) => tone(a, d, 0, x, 220));
+  });
+  test('envelope', 'Notes starting and fading', 'Plucks, swells and fade-outs', p => {
+    p('Pluck', .8, a => { freq(a, 0, 330); adsr(a, 0, 0x08, 0x00); ctl(a, 0, TRI | 1); });
+    p('Swell', .9, a => { ctl(a, 0, TRI); freq(a, 0, 220); adsr(a, 0, 0x90, 0xf6); ctl(a + .02, 0, SAW | 1); ctl(a + .6, 0, SAW); });
+    p('Long fade', 1.1, a => { freq(a, 0, 440); adsr(a, 0, 0x00, 0xf9); ctl(a, 0, TRI | 1); ctl(a + .15, 0, TRI); });
+  });
+  test('sweep', 'Filter opening on noise', 'How dull or bright each filter setting is', p => {
+    const on = a => { freq(a, 0, 3995); adsr(a, 0, 0, 0xf0); ctl(a, 0, NOI | 1); };
+    p('Filter off', .4, a => on(a));
+    for (let i = 1; i <= 12; i++) p('Filter at ' + Math.round(i * 2047 / 12), .3, a => { cut(a, i * 2047 / 12); res(a, 0, 1); mode(a, 16); });
+    p('Full resonance at 1024', .5, a => { cut(a, 1024); res(a, 15, 1); });
+  });
+  test('squelch', 'Resonant bass sweep', 'The classic SID squelch', p => {
+    p('Up and down', 3, (a, d) => {
+      for (let v = 0; v < 2; v++) { freq(a, v, v ? 110.6 : 55); adsr(a, v, 0, 0xf0); ctl(a, v, SAW | 1); }
+      res(a, 15, 3); mode(a, 16);
+      for (let x = 0; x < d - .02; x += .02) cut(a + x, 200 + 1700 * (1 - Math.abs(2 * x / d - 1)));
+    });
+  });
+  test('modes', 'Band-pass and high-pass', 'Thin, nasal filter sounds', p => {
+    for (const [n, m] of [['Band-pass', 32], ['High-pass', 64]]) p(n, 1.2, (a, d) => {
+      freq(a, 0, 110); adsr(a, 0, 0, 0xf0); ctl(a, 0, SAW | 1); res(a, 8, 1); mode(a, m);
+      for (let x = 0; x < d - .02; x += .02) cut(a + x, 300 + 1500 * x / d);
+    });
+  });
+  test('drive', 'Loud chord through the filter', 'Growl and distortion', p => {
+    p('Chord', 1.8, (a, d) => {
+      [110, 164.8, 220].forEach((hz, v) => { freq(a, v, hz); pw(a, v, 1500 + 300 * v); adsr(a, v, 0, 0xf0); ctl(a, v, (v === 1 ? SAW : PUL) | 1); });
+      res(a, 10, 7); mode(a, 16);
+      for (let x = 0; x < d - .02; x += .02) cut(a + x, 1100 + 500 * Math.sin(x * 7));
+    });
+  });
+  test('digi', 'Sampled drums', 'Samples played through the volume register', p => {
+    p('Drums', 1.2, (a, d) => {
+      let s = 7, last = -1;
+      for (let i = 0; i < d * 6000 - 60; i++) {
+        const x = i / 6000, hit = x % .3, n = Math.floor(x / .3) % 2;
+        s = (s * 1103515245 + 12345) & 0x7fffffff;
+        const y = n ? (s / 0x7fffffff * 2 - 1) * Math.exp(-hit * 18) : Math.sin(2 * Math.PI * (60 * hit + 6 * (1 - Math.exp(-hit * 30)))) * Math.exp(-hit * 9);
+        const q = Math.max(0, Math.min(15, Math.round(7.5 + 7.4 * y)));
+        if (q !== last) mode(a + x, 0, last = q);
+      }
+      mode(a + d - .005, 0);
+    });
+  });
+  test('silence', 'Silence', 'Hiss and leakage', p => {
+    p('Nothing playing', 1, a => { for (let v = 0; v < 3; v++) { freq(a, v, 440 * (v + 1)); ctl(a, v, SAW); } });
+  });
+  test('tune', 'Short tune', 'Everything working together', p => {
+    p('Tune', 8, (a, d) => {
+      const hz = n => 440 * 2 ** ((n - 69) / 12), roots = [45, 41, 36, 43], chords = [[69, 72, 76], [69, 72, 77], [67, 72, 76], [67, 71, 74]];
+      adsr(a, 0, 0x08, 0x26); adsr(a, 1, 0x09, 0xa6); res(a, 11, 3); mode(a, 16);
+      for (let f = 0; f < d * 50 - 2; f++) {
+        const at = a + f / 50, bar = Math.floor(f / 50) % 4, step = Math.floor(f / 6), in6 = f % 6;
+        const arp = chords[bar][f % 3] + (step % 4 === 3 ? 12 : 0);
+        freq(at, 0, hz(arp)); pw(at, 0, 2048 + 1500 * Math.sin(f / 22));
+        if (f % 12 === 0) ctl(at, 0, PUL | 1); if (f % 12 === 9) ctl(at, 0, PUL);
+        if (in6 === 0) { freq(at, 1, hz(roots[bar] + (step % 2 ? 12 : 0))); ctl(at, 1, SAW | 1); } if (in6 === 4) ctl(at, 1, SAW);
+        cut(at, 700 + 700 * (1 - Math.cos(f / 64)) / 2 + (5 - in6) * 90);
+        const beat = f % 25;
+        if (beat === 0) { adsr(at, 2, 0x06, 0); ctl(at, 2, PUL | 1); pw(at, 2, 2048); freq(at, 2, 180); }
+        else if (beat < 5) freq(at, 2, 180 - beat * 30);
+        else if (beat === 5) ctl(at, 2, PUL);
+        else if (beat === 12) { adsr(at, 2, 0x07, 0); ctl(at, 2, NOI | 1); freq(at, 2, 2600); }
+        else if (beat === 17) ctl(at, 2, NOI);
+      }
+    });
+  });
+  reset(t); t += 0.2;
+  w.forEach((x, i) => x.push(i)); w.sort((a, b) => a[0] - b[0] || a[3] - b[3]); w.forEach(x => x.pop());
+  return { writes: w, tests, marker, dur: t };
+}
+const RUN = buildRun(), RUN_LEN = Math.ceil(RUN.dur * SR);
+
+/* ---------- Simulated SID: simplified, for demonstration only ---------- */
+const RATE = [9, 32, 63, 95, 149, 220, 267, 313, 392, 977, 1954, 3126, 3907, 11720, 19532, 31251];
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function cutoffOf(c, reg) {
+  if (c.type === '8580') return 30 + reg / 2047 * c.fHi;
+  const s = x => 1 / (1 + Math.exp(-(x - c.fMid) / c.fWid));
+  return c.fLo * (c.fHi / c.fLo) ** ((s(reg) - s(0)) / (s(2047) - s(0)));
+}
+let FIR;
+function simulate(c, seed = 1) {
+  const OS = 4, FS = SR * OS, cyc = CLOCK / FS, N = RUN_LEN * OS, raw = new Float32Array(N), R = new Uint8Array(32), rnd = rng(seed);
+  const V = [0, 1, 2].map(() => ({ ph: 0, f: 0, pw: 0, ctl: 0, env: 0, st: 2, cnt: 0, ex: 0, lf: (0x7ffff8 ^ seed * 7919) & 0x7fffff | 1, nz: 0 }));
+  let s1 = 0, s2 = 0, hx = 0, hy = 0, lp = 0, e = 0, g0 = 0, k = 1.4, first = true;
+  const W = RUN.writes, hpA = Math.exp(-2 * Math.PI * 16 / FS), lpA = 1 - Math.exp(-2 * Math.PI * c.top / FS);
+  for (let i = 0; i < N; i++) {
+    while (e < W.length && W[e][0] * FS <= i) {
+      const r = W[e][1], x = W[e][2]; e++; R[r] = x;
+      if (r < 21) {
+        const v = V[r / 7 | 0], q = r % 7, b = r - q;
+        if (q < 2) v.f = R[b] | R[b + 1] << 8; else if (q < 4) v.pw = (R[b + 2] | R[b + 3] << 8) & 4095;
+        else if (q === 4) { if ((x & 1) && !(v.ctl & 1)) { v.st = 0; } if (!(x & 1) && (v.ctl & 1)) v.st = 2; v.ctl = x; }
+      } else if (r < 24) { g0 = Math.PI * Math.min(20000, cutoffOf(c, R[21] & 7 | R[22] << 3)) / FS; k = 1 / (0.707 + (R[23] >> 4) / 15 * c.res); }
+    }
+    let fin = 0, dir = 0;
+    for (let n = 0; n < 3; n++) {
+      const v = V[n], b = n * 7, old = v.ph;
+      v.ph = old + v.f * cyc; if (v.ph >= 16777216) v.ph -= 16777216;
+      const p = v.ph | 0;
+      // envelope
+      const atk = R[b + 5] >> 4, dec = R[b + 5] & 15, sus = (R[b + 6] >> 4) * 17, rel = R[b + 6] & 15;
+      v.cnt += cyc; const per = RATE[v.st === 0 ? atk : v.st === 1 ? dec : rel];
+      if (v.cnt >= per) {
+        v.cnt -= per; if (v.cnt >= per) v.cnt = 0;
+        if (v.st === 0) { if (++v.env >= 255) { v.env = 255; v.st = 1; } }
+        else { const E = v.env, d = E > 93 ? 1 : E > 54 ? 2 : E > 26 ? 4 : E > 14 ? 8 : E > 6 ? 16 : 30; if (++v.ex >= d) { v.ex = 0; if (E > (v.st === 1 ? sus : 0)) v.env--; } }
+      }
+      const wv = v.ctl >> 4;
+      if (wv & 8) { // noise register is clocked when oscillator bit 19 rises
+        let steps = Math.floor((old + v.f * cyc + 524288) / 1048576) - Math.floor((old + 524288) / 1048576);
+        while (steps-- > 0) v.lf = (v.lf << 1 | (v.lf >> 22 ^ v.lf >> 17) & 1) & 0x7fffff;
+        const L = v.lf; v.nz = (L >> 20 & 1) << 11 | (L >> 18 & 1) << 10 | (L >> 14 & 1) << 9 | (L >> 11 & 1) << 8 | (L >> 9 & 1) << 7 | (L >> 5 & 1) << 6 | (L >> 2 & 1) << 5 | (L & 1) << 4;
+      }
+      if (!v.env && !c.leak) continue;
+      let o = 4095, cnt = 0;
+      if (wv & 1) { o &= (p & 0x800000 ? ~p : p) >> 11 & 4095; cnt++; }
+      if (wv & 2) { o &= p >> 12; cnt++; }
+      if (wv & 4) { o &= (p >> 12) >= v.pw ? 4095 : 0; cnt++; }
+      if (wv & 8) { o = v.nz; cnt = 1; }
+      if (!cnt) continue;
+      if (cnt > 1) o = 4095 * c.combGain * (o / 4095) ** c.comb;
+      const y = (o - 2048 + c.wdc) / 2048 * (v.env / 255 + c.leak) * c.vg[n];
+      if (R[23] >> n & 1) fin += y; else dir += y;
+    }
+    const m = R[24];
+    let out = dir;
+    if (m & 0x70 || R[23] & 7) {
+      const g = g0 * (1 + c.fdist * Math.max(-.8, Math.min(1.5, s1))), a1 = 1 / (1 + g * (g + k)), v3 = Math.tanh(fin * c.drive) / c.drive - s2;
+      const v1 = a1 * s1 + a1 * g * v3, v2 = s2 + g * v1, hp = fin - k * v1 - v2;
+      s1 = 2 * v1 - s1; s2 = 2 * v2 - s2;
+      s1 = Math.max(-c.clip, Math.min(c.clip, s1));
+      if (m & 16) out += v2; if (m & 32) out += v1; if (m & 64) out += hp;
+    }
+    out = (out + c.dc) * (m & 15) / 15 * .2;
+    if (first) { hx = out; first = false; }
+    hy = hpA * (hy + out - hx); hx = out;
+    lp += lpA * (hy - lp);
+    raw[i] = lp + (rnd() - .5) * 1.4 * c.hiss;
+  }
+  // decimate 4:1
+  const T = 48;
+  if (!FIR) { FIR = new Float32Array(T); let s = 0; for (let i = 0; i < T; i++) { const x = i - (T - 1) / 2, a = Math.PI * x * .225; FIR[i] = Math.sin(a) / a * (.54 - .46 * Math.cos(2 * Math.PI * i / (T - 1))); s += FIR[i]; } for (let i = 0; i < T; i++) FIR[i] /= s; }
+  const outp = new Float32Array(RUN_LEN);
+  for (let i = 0; i < RUN_LEN; i++) { let s = 0; const b = i * OS - T / 2; if (b >= 0 && b + T < N) for (let j = 0; j < T; j++) s += raw[b + j] * FIR[j]; outp[i] = s; }
+  return outp;
+}
+const S6581 = { type: '6581', fLo: 210, fHi: 13000, fMid: 1150, fWid: 190, res: 1.0, fdist: .35, drive: .5, clip: 1.6, comb: 2.6, combGain: .55, wdc: 220, dc: 1.6, hiss: .0022, leak: .0012, top: 15000, vg: [1, 1, 1] };
+const S8580 = { type: '8580', fLo: 30, fHi: 12500, fMid: 0, fWid: 1, res: 2.2, fdist: 0, drive: .08, clip: 4, comb: 1.15, combGain: .95, wdc: 0, dc: .08, hiss: .0006, leak: .0001, top: 19000, vg: [1, 1, 1] };
+const DEMOS = [
+  { id: 'demo1', name: 'Demo 1, typical 6581', model: '6581', marking: '6581R4AR', date: '2286', sim: S6581 },
+  { id: 'demo2', name: 'Demo 2, dark filter', model: '6581', marking: '6581R3', date: '4884', sim: { ...S6581, fMid: 1480, fWid: 170, fHi: 9000, combGain: .4, comb: 3.2, dc: 1.9, hiss: .003 } },
+  { id: 'demo3', name: 'Demo 3, bright filter', model: '6581', marking: '6581R4', date: '1186', sim: { ...S6581, fMid: 880, fWid: 200, fHi: 16500, combGain: .65, dc: 1.35 } },
+  { id: 'demo4', name: 'Demo 4, typical 8580', model: '8580', marking: '8580R5', date: '3390', sim: S8580 },
+  { id: 'demo5', name: 'Demo 5, near twin of demo 4', model: '8580', marking: '8580R5', date: '1892', sim: { ...S8580, fHi: 12000, combGain: .93, hiss: .0007 } },
+  { id: 'demo6', name: 'Demo 6, voice 3 dead', model: '6581', marking: '6581', date: '0983', sim: { ...S6581, fMid: 1240, dc: 1.75, vg: [1, .97, 0] } },
+];
+
+/* ---------- Analysis ---------- */
+const TW = new Map();
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const h = len >> 1, a = -2 * Math.PI / len;
+    let tw = TW.get(len); if (!tw) { TW.set(len, tw = new Float64Array(len)); for (let k = 0; k < h; k++) { tw[2 * k] = Math.cos(a * k); tw[2 * k + 1] = Math.sin(a * k); } }
+    for (let i = 0; i < n; i += len) for (let k = 0; k < h; k++) { const p = i + k, q = p + h, c = tw[2 * k], s = tw[2 * k + 1], xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; }
+  }
+}
+// B-weighting: how the ear weighs pitch at normal music level
+const earWeight = f => 20 * Math.log10(148693636 * f ** 3 / ((f * f + 424.36) * Math.sqrt(f * f + 25122.25) * (f * f + 148693636))) + .17;
+// 36 bands evenly spaced on the ear's own frequency scale (ERB), 45 Hz to 15 kHz
+const NB = 36, FFTN = 2048, HOP = 512;
+const EDGE = (() => { const E = f => 21.4 * Math.log10(1 + .00437 * f), a = E(45), b = E(15000); return Array.from({ length: NB + 1 }, (_, i) => (10 ** ((a + (b - a) * i / NB) / 21.4) - 1) / .00437); })();
+const MID = Array.from({ length: NB }, (_, i) => Math.sqrt(EDGE[i] * EDGE[i + 1]));
+const HANN = Float64Array.from({ length: FFTN }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / FFTN));
+function powerSpec(x, at) {
+  const re = new Float64Array(FFTN), im = new Float64Array(FFTN), P = new Float64Array(FFTN / 2);
+  for (let i = 0; i < FFTN; i++) re[i] = (x[at + i] || 0) * HANN[i];
+  fft(re, im); for (let i = 0; i < P.length; i++) P[i] = (re[i] ** 2 + im[i] ** 2) * 16 / (3 * FFTN * FFTN); // sum of P = mean square
+  return P;
+}
+// each band gets its share of every FFT bin, so narrow low bands are never empty
+const BINS = MID.map((f, b) => { const hz = SR / FFTN, l = []; for (let k = 1; k < FFTN / 2; k++) { const o = Math.min(EDGE[b + 1], (k + .5) * hz) - Math.max(EDGE[b], (k - .5) * hz); if (o > 0) l.push(k, o / hz * 10 ** (earWeight(k * hz) / 10)); } return l; });
+const bandPow = P => { const o = new Float64Array(NB); for (let b = 0; b < NB; b++) { const l = BINS[b]; let s = 0; for (let i = 0; i < l.length; i += 2) s += P[l[i]] * l[i + 1]; o[b] = s; } return o; };
+const dB = p => 10 * Math.log10(p + 1e-12);
+const frameAt = t => Math.round(t * SR / HOP);
+
+function analyse(pcm) {
+  const F = Math.ceil(pcm.length / HOP), pow = new Float32Array(F * NB), lev = new Float32Array(F * NB);
+  for (let f = 0; f < F; f++) pow.set(bandPow(powerSpec(pcm, f * HOP - FFTN / 2)), f * NB);
+  // average over about 80 ms, roughly how the ear blurs time
+  for (let f = 0; f < F; f++) for (let b = 0; b < NB; b++) { let s = 0, n = 0; for (let d = -3; d <= 3; d++) if (f + d >= 0 && f + d < F) { s += pow[(f + d) * NB + b]; n++; } lev[f * NB + b] = dB(s / n); }
+  // noise is random, so two takes of one chip never match moment by moment: use each steady noise part's average
+  for (const t of RUN.tests) t.parts.forEach((p, i) => {
+    if (!(t.id === 'sweep' || t.id === 'silence' || (t.id === 'waves' && i === 3))) return;
+    const a = frameAt(p.t0) + 3, z = frameAt(p.t1) - 3;
+    for (let b = 0; b < NB; b++) { let s = 0; for (let f = a; f < z; f++) s += pow[f * NB + b]; s = dB(s / (z - a)); for (let f = a - 3; f < z + 3; f++) lev[f * NB + b] = s; }
+  });
+  const T = Object.fromEntries(RUN.tests.map(t => [t.id, t]));
+  const mean = p => { const o = new Float64Array(NB), a = frameAt(p.t0 + .06), z = Math.max(a + 1, frameAt(p.t1 - .06)); for (let f = a; f < z; f++) for (let b = 0; b < NB; b++) o[b] += pow[f * NB + b] / (z - a); return o; };
+  const lvl = p => dB(mean(p).reduce((a, b) => a + b, 0));
+  const saw = lvl(T.waves.parts[1]), M = { saw };
+  M.voices = T.voices.parts.map(lvl);
+  M.comb = T.combined.parts.map(p => lvl(p) - saw);
+  M.digi = lvl(T.digi.parts[0]) - saw;
+  M.hiss = lvl(T.silence.parts[0]) - saw;
+  // filter: fit a two-pole low-pass to (filtered noise / unfiltered noise)
+  const sp = T.sweep.parts, open = mean(sp[0]);
+  M.cut = sp.slice(1, 13).map((p, i) => {
+    const m = mean(p), r = Array.from(m, (x, b) => dB(x) - dB(open[b]));
+    let best = 1e9, fc = 0, bestG = 0;
+    for (let f = 80; f < 20000; f *= 1.03) {
+      const h = MID.map(x => -dB(1 + (x / f) ** 4)); let g = 0, wt = 0, er = 0;
+      for (let b = 3; b < NB; b++) if (r[b] > -30) { const w = h[b] > -25 ? 1 : .15; g += (r[b] - h[b]) * w; wt += w; } g /= wt || 1;
+      for (let b = 3; b < NB; b++) if (r[b] > -30) er += Math.min(100, (r[b] - g - h[b]) ** 2);
+      if (er < best) { best = er; fc = f; bestG = g; }
+    }
+    return { reg: Math.round((i + 1) * 2047 / 12), hz: fc };
+  });
+  // resonance: how far it lifts the sound above the same filter setting without resonance
+  { const on = mean(sp[13]), off = mean(sp[6]), r = Array.from(on, (x, b) => dB(x) - dB(off[b])); M.res = -99; for (let b = 3; b < NB - 1; b++) if (dB(open[b]) - dB(off[b]) < 20) M.res = Math.max(M.res, (r[b - 1] + r[b] + r[b + 1]) / 3); }
+  return { F, lev, M };
+}
+const cutAt = (M, reg) => { const c = M.cut; let i = c.findIndex(x => x.reg >= reg); if (i < 1) i = 1; const a = c[i - 1], b = c[i], u = (reg - a.reg) / (b.reg - a.reg); return a.hz * (b.hz / a.hz) ** u; };
+
+const FLOOR = -84, MASK = 45;
+// Loudness match: the gain that puts the two chips at the same typical level.
+function matchGain(a, b) {
+  const d = []; for (const t of RUN.tests) { if (t.id === 'silence' || t.id === 'digi') continue; for (let f = frameAt(t.t0 + .05); f < frameAt(t.t1 - .05); f += 4) { let x = 0, y = 0; for (let k = 0; k < NB; k++) { x += 10 ** (a.lev[f * NB + k] / 10); y += 10 ** (b.lev[f * NB + k] / 10); } if (dB(x) > -45 && dB(y) > -45) d.push(dB(x) - dB(y)); } }
+  d.sort((p, q) => p - q); return d.length ? d[d.length >> 1] : 0;
+}
+// Difference B minus A in dB per moment and band, ignoring what is too quiet or masked to hear.
+function difference(a, b, match = true) {
+  const gain = match ? matchGain(a, b) : 0, F = Math.min(a.F, b.F), D = new Float32Array(F * NB), W = new Float32Array(F * NB);
+  for (let f = 0; f < F; f++) {
+    let pk = -200; for (let k = f * NB; k < (f + 1) * NB; k++) pk = Math.max(pk, a.lev[k], b.lev[k] + gain);
+    const fl = Math.max(FLOOR, pk - MASK);
+    for (let k = f * NB; k < (f + 1) * NB; k++) { const x = Math.max(fl, a.lev[k]), y = Math.max(fl, b.lev[k] + gain); D[k] = y - x; W[k] = 2 ** ((Math.max(x, y) - pk) / 10) * 2 ** ((pk + 20) / 20); }
+  }
+  const score = (t0, t1) => { let s = 0, w = 0; for (let k = frameAt(t0) * NB; k < Math.min(F, frameAt(t1)) * NB; k++) { s += W[k] * Math.min(24, Math.abs(D[k])) ** 2; w += W[k]; } return w ? Math.sqrt(s / w) : 0; };
+  const tests = RUN.tests.map(t => ({ id: t.id, score: score(t.t0, t.t1), parts: t.parts.map(p => score(p.t0 + .04, p.t1)) }));
+  const overall = Math.sqrt(tests.reduce((s, t) => s + t.score ** 2, 0) / tests.length);
+  const region = (t0, t1, lo, hi) => { let s = 0, w = 0; for (let f = frameAt(t0); f < Math.min(F, frameAt(t1)); f++) for (let k = 0; k < NB; k++) if (MID[k] >= lo && MID[k] < hi) { const q = f * NB + k; s += W[q] * D[q]; w += W[q]; } return w ? s / w : 0; };
+  return { gain, F, D, tests, overall, region };
+}
+const WORDS = [[1.5, 'Hard to hear'], [3, 'Slight'], [6, 'Clear'], [1e9, 'Obvious']];
+const word = s => WORDS.find(x => s < x[0])[1];
+
+/* Plain-language findings, biggest first */
+function findings(A, B, d, nA, nB) {
+  const a = A.M, b = B.M, out = [], T = id => RUN.tests.find(t => t.id === id), add = (size, text, test, part) => out.push({ size, text, test, part });
+  const n = x => Math.abs(x).toFixed(0), hz = x => x >= 1000 ? (x / 1000).toFixed(1) + ' kHz' : Math.round(x / 10) * 10 + ' Hz';
+  a.voices.forEach((_, i) => {
+    const top = m => Math.max(...m.voices), da = top(a) - a.voices[i] > 25, db = top(b) - b.voices[i] > 25;
+    if (da !== db) add(50, `Voice ${i + 1} is dead on ${da ? nA : nB}, so any part it plays goes missing.`, 'voices', i);
+    else if (!da) { const x = (b.voices[i] - top(b)) - (a.voices[i] - top(a)); if (Math.abs(x) > 1.5) add(Math.abs(x), `Voice ${i + 1} is ${n(x)} dB ${x > 0 ? 'stronger' : 'weaker'} on ${nB}, compared with its other voices.`, 'voices', i); }
+  });
+  const ca = cutAt(a, 1024), cb = cutAt(b, 1024), oct = Math.log2(cb / ca);
+  if (Math.abs(oct) > .15) add(Math.abs(oct) * 6, `Filtered sounds are ${oct < 0 ? 'duller' : 'brighter'} on ${nB}. Half way up, its filter lets through up to ${hz(cb)}, against ${hz(ca)} on ${nA}.`, 'sweep', 6);
+  const r = b.res - a.res; if (Math.abs(r) > 2.5) add(Math.abs(r), `Resonance is ${r > 0 ? 'sharper' : 'softer'} on ${nB}, so sweeps squelch ${r > 0 ? 'more' : 'less'}.`, 'squelch');
+  const g = b.digi - a.digi; if (Math.abs(g) > 1.5) add(Math.abs(g), `Sampled drums are ${n(g)} dB ${g > 0 ? 'louder' : 'quieter'} on ${nB}.`, 'digi');
+  let ci = 0, cd = 0; a.comb.forEach((x, i) => { const q = Math.max(-45, b.comb[i]) - Math.max(-45, x); if (Math.abs(q) > Math.abs(cd)) { cd = q; ci = i; } });
+  if (Math.abs(cd) > 1.5) add(Math.min(20, Math.abs(cd)), `${ci === 3 ? 'Triangle, sawtooth and pulse' : T('combined').parts[ci].label} played together is ${n(cd)} dB ${cd > 0 ? 'louder' : 'quieter'} on ${nB}.`, 'combined', ci);
+  const h = b.hiss - a.hiss; if (Math.abs(h) > 3 && Math.max(a.hiss, b.hiss) > -58) add(Math.abs(h) * .5, `Background hiss is ${n(h)} dB ${h > 0 ? 'higher' : 'lower'} on ${nB}.`, 'silence');
+  const w = T('waves').parts[1], tr = d.region(w.t0 + .05, w.t1 - .05, 4000, 2e4) - d.region(w.t0 + .05, w.t1 - .05, 200, 2000);
+  if (Math.abs(tr) > 1) add(Math.abs(tr) * 1.5, `Plain waveforms have ${n(Math.max(1, Math.abs(tr)))} dB ${tr > 0 ? 'more' : 'less'} treble on ${nB}, before the filter is used.`, 'waves', 1);
+  const cv = d.tests.find(x => x.id === 'drive'); if (cv.score > 2.5 && !out.some(x => x.test === 'voices' && x.size === 50)) add(cv.score * .8, `The loud filtered chord has a ${cv.score > 5 ? 'very' : 'noticeably'} different growl.`, 'drive');
+  return out.sort((x, y) => y.size - x.size);
+}
+
+/* Find the start marker in a recording and cut out the test run */
+function alignRecording(x) {
+  const hop = 220, n = Math.floor(x.length / hop) - 2, on = new Float32Array(Math.max(0, n)), en = new Float32Array(Math.max(0, n));
+  for (let i = 0; i < n; i++) { let s1 = 0, s2 = 0, e = 0; const c = 2 * Math.cos(2 * Math.PI * 1000 / SR); for (let j = 0; j < 441; j++) { const v = x[i * hop + j], s = v + c * s1 - s2; s2 = s1; s1 = s; e += v * v; } const p = (s1 * s1 + s2 * s2 - c * s1 * s2) * 2 / 441; on[i] = e > 1e-4 ? Math.min(1, p / e) : 0; en[i] = e; }
+  const s = sec => Math.round(sec * SR / hop), tpl = []; for (let i = 0; i < s(.85); i++) { const t = i * hop / SR; tpl.push(t < .095 || (t > .2 && t < .295) || (t > .4 && t < .695) ? 1 : (t > .11 && t < .19) || (t > .31 && t < .39) || t > .72 ? -1 : 0); }
+  const pos = tpl.filter(v => v > 0).length, neg = tpl.filter(v => v < 0).length; let best = -9, at = 0;
+  for (let i = 0; i + tpl.length < n; i++) {
+    // chips leak a little tone in the gaps, so only count tone near the loudest level of the three beeps
+    let a = 0, b = 0, m = 0; for (let j = 0; j < tpl.length; j++) m = Math.max(m, en[i + j]);
+    for (let j = 0; j < tpl.length; j++) if (tpl[j] && en[i + j] > .05 * m) { if (tpl[j] > 0) a += on[i + j]; else b += on[i + j]; }
+    const q = a / pos - b / neg; if (q > best) { best = q; at = i; } }
+  if (best < .5) return { error: 'The three start beeps were not found. The recording must be of the whole test run, including the beeps at the start.' };
+  // refine to the sample: first strong sample near the coarse start
+  let pk = 0; for (let i = at * hop; i < at * hop + 4000; i++) pk = Math.max(pk, Math.abs(x[i] || 0));
+  let i0 = Math.max(0, at * hop - 700); while (Math.abs(x[i0]) < pk * .25) i0++;
+  const start = i0 - Math.round(RUN.marker * SR), need = Math.round((RUN.dur - .25) * SR);
+  if (x.length - start < need) return { error: `The recording stops ${((need - x.length + start) / SR).toFixed(1)} seconds before the test run ends.` };
+  const out = new Float32Array(RUN_LEN); for (let i = 0; i < RUN_LEN; i++) out[i] = x[start + i] || 0;
+  let clip = 0; for (const v of out) if (Math.abs(v) > .995) clip++;
+  return { pcm: out, clipped: clip > 50 };
+}
+if (typeof module !== 'undefined') module.exports = { SR, RUN, RUN_LEN, simulate, DEMOS, S8580, S6581, analyse, difference, findings, word, alignRecording, cutoffOf, cutAt };
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const TESTS = RUN.tests, chips = new Map(), framed = window.self !== window.top;
+let A, B, D, sel = { test: 'tune', part: null }, view = 'compare', editing = null, toastT;
+let kv = { notes: {}, blind: {}, hideDemos: false };
+const toast = m => { $('msg').textContent = m; $('msg').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('msg').hidden = true, 5000); };
+
+/* ---------- storage: this browser only ---------- */
+let db = null;
+const openDb = () => new Promise(ok => { try { const r = indexedDB.open('sid-chip-compare', 1); r.onupgradeneeded = () => { r.result.createObjectStore('chips', { keyPath: 'id' }); r.result.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
+const tx = (store, mode, fn) => new Promise((ok, no) => { if (!db) return ok(undefined); const t = db.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); });
+const saveFail = () => toast('Could not save in this browser. Save a backup file so nothing is lost.');
+const saveKv = () => tx('kv', 'readwrite', s => s.put(kv, 'kv')).catch(saveFail);
+const saveChip = c => { const { id, name, model, marking, date, notes, added, pcm } = c; return tx('chips', 'readwrite', s => s.put({ id, name, model, marking, date, notes, added, pcm })).catch(saveFail); };
+
+/* ---------- heavy work runs in the background ---------- */
+const jobs = new Map(); let jobN = 0; const pool = [];
+const work = { sim: (c, seed) => { const p = simulate(c, seed); return { pcm: to16(p), an: analyse(p) }; }, an: pcm => ({ an: analyse(from16(pcm)) }), imp: x => { const r = alignRecording(x); return r.error ? r : { pcm: to16(r.pcm), clipped: r.clipped, an: analyse(r.pcm) }; } };
+function to16(f) { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) o[i] = Math.max(-1, Math.min(1, f[i])) * 32767; return o; }
+function from16(p) { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i++) o[i] = p[i] / 32767; return o; }
+try {
+  const src = $('engine').textContent + `;${to16};${from16};const work={sim:${work.sim},an:${work.an},imp:${work.imp}};onmessage=e=>{let r;try{r=work[e.data.f](...e.data.a)}catch(x){r={error:String(x)}}postMessage({n:e.data.n,r})}`;
+  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) {
+    const w = new Worker(url); w.busy = 0; pool.push(w);
+    w.onmessage = e => { w.busy--; const j = jobs.get(e.data.n); jobs.delete(e.data.n); j?.ok(e.data.r); };
+    w.onerror = () => { const k = pool.indexOf(w); if (k >= 0) pool.splice(k, 1); for (const [n, j] of jobs) if (j.w === w) { jobs.delete(n); j.ok(local(j.f, j.a)); } };
+  }
+} catch { pool.length = 0; }
+const local = (f, a) => new Promise(ok => setTimeout(() => { try { ok(work[f](...a)); } catch (e) { ok({ error: String(e) }); } }, 20));
+function run(f, ...a) { if (!pool.length) return local(f, a); const w = pool.reduce((x, y) => y.busy < x.busy ? y : x), n = ++jobN; w.busy++; return new Promise(ok => { jobs.set(n, { ok, f, a, w }); w.postMessage({ n, f, a }); }); }
+
+/* ---------- catalogue ---------- */
+const ready = () => [...chips.values()].filter(c => c.an), T = id => TESTS.find(t => t.id === id);
+const pairKey = (a, b) => [a, b].sort().join('|'), diffs = new Map();
+const pairDiff = (a, b) => { const k = pairKey(a.id, b.id); if (!diffs.has(k)) { const d = difference(a.an, b.an); diffs.set(k, d.overall); } return diffs.get(k); };
+const hz = x => x >= 1000 ? (x / 1000).toFixed(1) + ' kHz' : Math.round(x / 10) * 10 + ' Hz';
+const dead = c => c.an.M.voices.map((v, i) => Math.max(...c.an.M.voices) - v > 25 ? i + 1 : 0).filter(Boolean);
+async function addDemos() {
+  DEMOS.forEach(d => chips.set(d.id, { ...d, demo: true, notes: 'Simulated' }));
+  await Promise.all(DEMOS.map(async (d, i) => { const r = await run('sim', d.sim, i + 1), c = chips.get(d.id); if (!c || r.error) return; Object.assign(c, r); arrived(); }));
+}
+function arrived() {
+  const r = ready(); let changed = false;
+  if (!chips.has(A)) A = null; if (!chips.has(B)) B = null;
+  if (!A) { A = (chips.get('demo1') || r[0] || {}).id; changed = true; }
+  if (!B) { B = (chips.has('demo2') && A !== 'demo2' ? chips.get('demo2') : [...chips.values()].find(c => c.id !== A) || chips.get(A) || {}).id; changed = true; }
+  options(); if (changed || !D) compare(); if (view === 'catalogue') catalogue();
+}
+function options() { for (const [s, v] of [['selA', A], ['selB', B]]) { $(s).innerHTML = [...chips.values()].map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option>No chips yet</option>'; $(s).value = v ?? ''; } }
+
+const chipSvg = c => {
+  let pins = ''; for (let i = 0; i < 14; i++) { const x = 25 + i * 26.6; pins += `<path d="M${x} 20v-9q0-4 4-4h6q4 0 4 4v9zM${x} 116v9q0 4 4 4h6q4 0 4-4v-9z" fill="#c9c6bf"/><path d="M${x + 10} 7q4 0 4 4v9h-4zM${x + 10} 129q4 0 4-4v-9h-4z" fill="#918d84"/>`; }
+  return `<svg viewBox="0 0 400 136" role="img" aria-label="${esc(c ? c.name : 'No chip')}">${pins}<rect x="8" y="18" width="384" height="100" rx="5" fill="#171614"/><path d="M8 100h384v13q0 5-5 5H13q-5 0-5-5z" fill="#0c0b0a"/><path d="M13 18h374q5 0 5 4H8q0-4 5-4z" fill="#3a3733"/><path d="M8 54a14 14 0 0 1 0 28z" fill="#050504"/><circle cx="30" cy="100" r="5" fill="#050504"/><g fill="#d8d3c7" font-family="Arial Narrow,Helvetica Neue,Arial,sans-serif"><text x="200" y="68" text-anchor="middle" font-size="32" font-weight="700" ${(c?.marking || c?.model || '').length > 14 ? 'textLength="300" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(c ? c.marking || c.model : 'Empty')}</text><text x="200" y="95" text-anchor="middle" font-size="20">${esc(c?.date || '')}</text>${c?.demo ? '<text x="376" y="40" text-anchor="end" font-size="15">simulated</text>' : ''}</g></svg>`;
+};
+
+/* ---------- compare view ---------- */
+function compare() {
+  const a = chips.get(A), b = chips.get(B);
+  $('picA').innerHTML = chipSvg(a); $('picB').innerHTML = chipSvg(b); saveLast();
+  if (!a?.an || !b?.an) { D = null; stop(); $('vWord').textContent = a && b ? 'Preparing…' : 'Add a chip'; $('vMore').textContent = ''; for (const i of ['hear', 'sounds', 'nums']) $(i).innerHTML = ''; draw(); return; }
+  D = difference(a.an, b.an, $('match').checked);
+  const top = [...D.tests].sort((x, y) => y.score - x.score)[0], same = A === B;
+  $('vWord').textContent = same ? 'Same chip' : { 'Hard to hear': 'Hard to tell apart', Slight: 'Slightly different', Clear: 'Clearly different', Obvious: 'Obviously different' }[word(D.overall)];
+  $('vMore').textContent = same ? 'Pick another chip to compare.' : top.score < 1.5 ? 'No test sound stands out.' : `Most on “${T(top.id).name.toLowerCase()}”`;
+  const f = same ? [] : findings(a.an, b.an, D, 'A', 'B');
+  $('hear').innerHTML = f.map(x => `<li><button data-test="${x.test}" data-part="${x.part ?? ''}" title="Play this"><i class="tri"></i><span>${esc(x.text)}</span></button></li>`).join('') || `<li style="padding:12px 4px">${same ? 'Both sides are the same chip.' : 'Nothing stands out. Try the blind test to be sure.'}</li>`;
+  $('sounds').innerHTML = TESTS.map((t, i) => { const s = D.tests[i].score; return `<button data-test="${t.id}" aria-pressed="${t.id === sel.test}" title="${esc(t.hear)}"><span>${t.name}</span><span class="bar"><i style="width:${Math.min(100, s / 16 * 100)}%"></i></span><em>${word(s)}</em></button>`; }).join('');
+  const m = [a.an.M, b.an.M], rows = [['Dead voices', ...[a, b].map(c => dead(c).join(', ') || 'None')], ['Filter one quarter up', ...m.map(x => hz(cutAt(x, 512)))], ['Filter half way up', ...m.map(x => hz(cutAt(x, 1024)))], ['Filter fully open', ...m.map(x => hz(cutAt(x, 2047)))], ['Resonance peak', ...m.map(x => x.res.toFixed(1) + ' dB')], ...T('combined').parts.map((p, i) => [p.label, ...m.map(x => x.comb[i].toFixed(1) + ' dB')]), ['Sampled drums', ...m.map(x => x.digi.toFixed(1) + ' dB')], ['Hiss', ...m.map(x => x.hiss.toFixed(1) + ' dB')], ['Recorded level', ...m.map(x => x.saw.toFixed(1) + ' dB')]];
+  $('nums').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
+  $('note').value = kv.notes[pairKey(A, B)] || ''; pairLog(); select(sel.test, sel.part, false); if (playing) start(pos());
+}
+const saveLast = () => { try { localStorage.sidLast = JSON.stringify([A, B]); } catch { } };
+function pairLog() { const l = kv.blind[pairKey(A, B)] || []; $('pairLog').textContent = l.length ? 'Blind tests: ' + l.slice(-4).map(x => `${x.right} of ${x.of} on ${(T(x.test)?.name || x.test).toLowerCase()}`).join('; ') + '.' : ''; }
+const span = () => { const t = T(sel.test), p = sel.part == null ? t : t.parts[sel.part]; return [p.t0, p.t1]; };
+function select(test, part = null, play = true) {
+  const change = test !== sel.test || part !== sel.part; sel = { test, part }; const t = T(test);
+  document.querySelectorAll('.sounds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.test === test));
+  $('part').innerHTML = '<option value="">Whole sound</option>' + t.parts.map((p, i) => `<option value="${i}">${esc(p.label)}</option>`).join(''); $('part').value = part ?? ''; $('part').hidden = t.parts.length < 2;
+  $('nowName').textContent = t.name + (part == null ? '' : ', ' + t.parts[part].label.toLowerCase()); $('picTitle').textContent = 'Where they differ: ' + t.name.toLowerCase();
+  if (change) offset = 0; draw(); if (play) start(0); else if (playing && change) start(0); tick();
+}
+
+/* ---------- player: both chips run together, only one is heard ---------- */
+let ctx, nodes = null, playing = false, t0 = 0, offset = 0, ear = 'A', raf;
+const segLen = () => { const [a, b] = span(); return b - a; };
+const pos = () => playing ? ($('loop').checked ? (ctx.currentTime - t0) % segLen() : Math.min(segLen(), ctx.currentTime - t0)) : offset;
+function kill() { if (nodes) { const n = nodes; nodes = null; for (const x of n.src) { x.onended = null; try { x.stop(); } catch { } } } }
+function start(at = 0) {
+  const a = chips.get(A), b = chips.get(B); if (!D || !a?.pcm || !b?.pcm) return;
+  try { ctx ??= new AudioContext(); ctx.resume(); } catch { toast('This browser cannot play audio.'); return; }
+  kill(); const [s, e] = span(), i0 = Math.round(s * SR), n = Math.round((e - s) * SR), loop = $('loop').checked;
+  // the louder side is turned down, never the quieter one up, so nothing clips
+  const g = [Math.min(1, 10 ** (-D.gain / 20)), Math.min(1, 10 ** (D.gain / 20))];
+  nodes = { src: [], gain: [] };
+  [a, b].forEach((c, k) => {
+    const buf = ctx.createBuffer(1, n, SR), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = c.pcm[i0 + i] / 32767 * g[k] * Math.min(1, i / 200, (n - i) / 200);
+    const x = ctx.createBufferSource(), v = ctx.createGain(); x.buffer = buf; x.loop = loop; x.connect(v).connect(ctx.destination); nodes.src.push(x); nodes.gain.push(v);
+  });
+  const when = ctx.currentTime + .03; at = Math.min(at, n / SR - .01); nodes.src.forEach(x => x.start(when, at)); t0 = when - at; playing = true; hear(ear, true);
+  nodes.src[0].onended = () => { if (!$('loop').checked) { stop(); offset = 0; tick(); } };
+  $('play').textContent = 'Stop'; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function stop() { if (playing) offset = pos(); playing = false; kill(); $('play').textContent = 'Play'; }
+let blind = null;
+function hear(e, now = false) {
+  ear = e; const real = e === 'X' ? blind.x : e;
+  if (nodes) ['A', 'B'].forEach((k, i) => { const p = nodes.gain[i].gain; p.cancelScheduledValues(ctx.currentTime); now ? p.setValueAtTime(k === real ? 1 : 0, ctx.currentTime) : p.setTargetAtTime(k === real ? 1 : 0, ctx.currentTime, .006); });
+  $('hearA').setAttribute('aria-pressed', e === 'A'); $('hearB').setAttribute('aria-pressed', e === 'B'); $('bX')?.setAttribute('aria-pressed', e === 'X');
+}
+function tick() {
+  const [s, e] = span(), t = T(sel.test), p = Math.max(0, pos()), x = (s + p - t.t0) / (t.t1 - t.t0) * 100;
+  document.querySelectorAll('.head').forEach(h => h.style.left = `min(${x}%, 100% - 2px)`);
+  $('nowTime').textContent = `${p.toFixed(1)} of ${(e - s).toFixed(1)} s`; if (playing) raf = requestAnimationFrame(tick);
+}
+
+/* ---------- blind test ---------- */
+const ROUNDS = 10;
+function chance(k, n) { let c = 1, s = 0; for (let i = 0; i <= n; i++) { if (i >= k) s += c; c = c * (n - i) / (i + 1); } return s / 2 ** n; }
+function blindUi(done) {
+  const w = $('blind').firstElementChild; $('blind').hidden = !blind && !done; $('blindBtn').textContent = blind ? 'End blind test' : 'Blind test';
+  $('selA').disabled = $('selB').disabled = $('swap').disabled = $('part').disabled = !!blind; document.querySelectorAll('.sounds button,.hear button').forEach(b => b.disabled = !!blind);
+  if (blind) { w.innerHTML = `<div class="row"><b>Round ${blind.n + 1} of ${ROUNDS}</b><span>X is secretly A or B. Switch between all three, then choose.</span><button id="bX" aria-pressed="false">Hear X</button><button class="key" id="xA">X is A</button><button class="key" id="xB">X is B</button><span class="soft">${blind.last || ''}</span></div>`; $('bX').onclick = () => { if (!playing) start(0); hear('X'); }; $('xA').onclick = () => guess('A'); $('xB').onclick = () => guess('B'); hear('X'); }
+  else if (done) { const p = chance(done.right, done.of); w.innerHTML = `<div class="row"><b>${done.right} of ${done.of} right.</b><span>${p < .06 ? `Guessing would do this well only about 1 time in ${Math.round(1 / p)}, so you can hear the difference.` : 'That could easily be guessing, so this difference may not be audible to you.'}</span><button id="bClose">Close</button></div>`; $('bClose').onclick = () => $('blind').hidden = true; }
+}
+const flip = () => Math.random() < .5 ? 'A' : 'B';
+function guess(g) {
+  const ok = g === blind.x; blind.right += ok; blind.n++; blind.last = ok ? 'Last one: right' : `Last one: wrong, it was ${blind.x}`;
+  if (blind.n < ROUNDS) { blind.x = flip(); return blindUi(); }
+  const r = { right: blind.right, of: ROUNDS, test: sel.test, at: Date.now() }; (kv.blind[pairKey(A, B)] ??= []).push(r); saveKv(); blind = null; hear('A'); blindUi(r); pairLog();
+}
+$('blindBtn').onclick = () => { if (blind) { blind = null; hear('A'); return blindUi(); } if (!D || A === B) return toast('Pick two different chips first.'); blind = { n: 0, right: 0, x: flip() }; $('loop').checked = true; start(0); blindUi(); };
+
+/* ---------- pictures ---------- */
+const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches ? document.documentElement.dataset.theme !== 'light' : document.documentElement.dataset.theme === 'dark';
+const cols = () => isDark() ? { a: [57, 135, 229], b: [217, 89, 38], mid: [48, 45, 41] } : { a: [42, 120, 214], b: [235, 104, 52], mid: [241, 238, 231] };
+const yOf = f => { const E = x => Math.log10(1 + .00437 * x); return 100 * (1 - (E(f) - E(EDGE[0])) / (E(EDGE[NB]) - E(EDGE[0]))); };
+function heat(id, fn) {
+  const el = $(id), t = T(sel.test), f0 = frameAt(t.t0), n = frameAt(t.t1) - f0; el.innerHTML = '<canvas></canvas><div class="head"></div>' + (id === 'pD' ? [100, 1000, 8000] : [100, 8000]).map(f => `<span class="y" style="top:${yOf(f)}%">${f < 1000 ? f : f / 1000 + 'k'} Hz</span>`).join('');
+  const c = el.firstChild, img = new ImageData(n, NB); c.width = n; c.height = NB; const C = cols();
+  for (let x = 0; x < n; x++) for (let b = 0; b < NB; b++) { const [u, col] = fn((f0 + x) * NB + b, C), q = ((NB - 1 - b) * n + x) * 4; for (let k = 0; k < 3; k++) img.data[q + k] = C.mid[k] + (col[k] - C.mid[k]) * u; img.data[q + 3] = 255; }
+  c.getContext('2d').putImageData(img, 0, 0);
+  const at = e => { const r = el.getBoundingClientRect(), x = Math.max(0, Math.min(.999, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(.999, (e.clientY - r.top) / r.height)); return [x, NB - 1 - Math.floor(y * NB)]; };
+  el.onpointermove = e => { const [x, b] = at(e), k = (f0 + Math.floor(x * n)) * NB + b, d = D.D[k], tt = t.t0 + x * (t.t1 - t.t0), p = t.parts.find(p => tt < p.t1); tip(e, `${p.label}, near ${hz(MID[b])}\n${Math.abs(d) < 1 ? 'No difference you would hear' : `${d > 0 ? 'B' : 'A'} is ${Math.abs(d).toFixed(0)} dB louder`}`); };
+  el.onpointerleave = () => $('tip').hidden = true;
+  el.onclick = e => { if (blind) return; const s = at(e)[0] * (t.t1 - t.t0); if (sel.part != null) select(sel.test, null, false); start(s); };
+}
+function tip(e, text) { const t = $('tip'); t.style.whiteSpace = 'pre-line'; t.textContent = text; t.hidden = false; const w = t.offsetWidth; t.style.left = Math.max(6, Math.min(innerWidth - w - 6, e.clientX + 14)) + 'px'; t.style.top = Math.max(6, e.clientY - t.offsetHeight - 12) + 'px'; }
+function draw() {
+  if (!D) { for (const i of ['pD', 'pA', 'pB', 'ticks', 'c1', 'c2']) $(i).innerHTML = ''; return; }
+  const a = chips.get(A), b = chips.get(B), C = cols(), t = T(sel.test);
+  let pk = -200; for (let k = frameAt(t.t0) * NB; k < frameAt(t.t1) * NB; k++) pk = Math.max(pk, a.an.lev[k], b.an.lev[k] + D.gain);
+  heat('pD', (k, c) => [Math.min(1, Math.abs(D.D[k]) / 15), D.D[k] > 0 ? c.b : c.a]);
+  heat('pA', (k, c) => [Math.max(0, 1 + (a.an.lev[k] - pk) / 50), c.a]); heat('pB', (k, c) => [Math.max(0, Math.min(1, 1 + (b.an.lev[k] + D.gain - pk) / 50)), c.b]);
+  const L = t.t1 - t.t0; $('ticks').innerHTML = t.parts.length > 6 ? t.parts.map((p, i) => i % 4 ? '' : `<span style="left:${(p.t0 - t.t0) / L * 100}%">${esc(p.label.replace('Filter at ', 'Set to '))}</span>`).join('') : t.parts.map(p => `<span style="left:${(p.t0 - t.t0) / L * 100}%;width:${(p.t1 - p.t0) / L * 100}%">${esc(p.label)}</span>`).join('');
+  $('ramp').style.background = `linear-gradient(90deg,rgb(${C.a}),rgb(${C.mid}),rgb(${C.b}))`;
+  $('lg1').innerHTML = $('lg2').innerHTML = `<span style="--c:var(--A)">A: ${esc(a.name)}</span><span style="--c:var(--B)">B: ${esc(b.name)}</span>`;
+  const [s, e] = span(), f0 = frameAt(s), f1 = frameAt(e), pick = sel.part ?? 0, P = t.parts[pick];
+  if (t.id === 'sweep') { title('Filter opening', 'Highest pitch each filter setting lets through. Higher is brighter.'); const M = [a.an.M.cut, b.an.M.cut]; plot('c1', M.map(m => m.map(p => [p.reg, p.hz])), { x: [0, 2047], xt: [0, 512, 1024, 1536, 2047], xf: String, y: [100, 20000], log: 1, yt: [100, 1000, 10000], yf: hz, xn: 'Setting ' }); }
+  else if (['voices', 'waves', 'combined'].includes(t.id) && !(t.id === 'waves' && pick === 3)) {
+    title('Wave shape: ' + P.label.toLowerCase(), 'Three cycles from the middle of the note.' + (sel.part == null ? ' Choose a part in the player to see another.' : ''));
+    const n = Math.round(3 * SR / 220), i0 = Math.round((P.t0 + P.t1) / 2 * SR), ga = 1 / 32767, gb = 10 ** (D.gain / 20) / 32767; let best = -1e99, o = 0;
+    for (let k = -201; k <= 201; k++) { let q = 0; for (let i = 0; i < n; i += 2) q += a.pcm[i0 + i] * b.pcm[i0 + i + k]; if (q > best) { best = q; o = k; } }
+    const X = Array.from({ length: n }, (_, i) => [i / SR * 1000, a.pcm[i0 + i] * ga]), Y = X.map((p, i) => [p[0], b.pcm[i0 + i + o] * gb]), m = Math.max(.02, ...X.map(p => Math.abs(p[1])), ...Y.map(p => Math.abs(p[1])));
+    plot('c1', [X, Y], { x: [0, n / SR * 1000], xt: [0, 4, 8, 12], xf: v => v + ' ms', y: [-m * 1.1, m * 1.1], yt: [0], yf: v => (v * 100 / m).toFixed(0) + '%', xn: '', xd: 1 });
+  } else {
+    title('Loudness over time', 'Overall level through the sound.'); const S = (c, g) => { const o = []; for (let f = f0; f < f1; f++) { let q = 0; for (let k = 0; k < NB; k++) q += 10 ** (c.an.lev[f * NB + k] / 10); o.push([(f - f0) * HOP / SR, Math.max(-90, dB(q) + g)]); } return o; }, sa = S(a, 0), sb = S(b, D.gain), all = [...sa, ...sb].map(p => p[1]), lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
+    plot('c1', [sa, sb], { x: [0, e - s], xt: ticksOf(e - s), xf: v => v + ' s', y: [lo, hi], yt: range(lo, hi, hi - lo > 40 ? 20 : 10), yf: v => v.toFixed(0) + ' dB', xn: '', xd: 2 });
+  }
+  const av = (c, g) => MID.map((f, k) => { let q = 0; for (let i = f0 + 2; i < f1 - 2; i++) q += 10 ** (c.an.lev[i * NB + k] / 10); return [f, dB(q / (f1 - f0 - 4)) + g]; }), sa = av(a, 0), sb = av(b, D.gain), top = Math.ceil(Math.max(...[...sa, ...sb].map(p => p[1])) / 10) * 10, cl = l => l.map(p => [p[0], Math.max(top - 60, p[1])]);
+  plot('c2', [cl(sa), cl(sb)], { x: [45, 15000], logx: 1, xt: $('c2').clientWidth < 420 ? [100, 1000, 10000] : [100, 300, 1000, 3000, 10000], xf: v => v < 1000 ? v + ' Hz' : v / 1000 + ' kHz', y: [top - 60, top], yt: range(top - 60, top, 20), yf: v => v.toFixed(0) + ' dB', xn: 'Near ', xh: hz }); tick();
+}
+const range = (a, b, s) => { const o = []; for (let x = a; x <= b; x += s) o.push(x); return o; }, ticksOf = d => range(0, d, d > 4 ? 2 : d > 1.5 ? .5 : .2).map(x => +x.toFixed(1));
+const title = (a, b) => { $('c1T').textContent = a; $('c1S').textContent = b; };
+function plot(id, S, o) {
+  const el = $(id), W = el.clientWidth || 600, H = 230, l = 62, r = 14, t = 14, b = 28, L = Math.log10;
+  const X = v => l + (W - l - r) * (o.logx ? (L(v) - L(o.x[0])) / (L(o.x[1]) - L(o.x[0])) : (v - o.x[0]) / (o.x[1] - o.x[0])), Y = v => t + (H - t - b) * (1 - (o.log ? (L(v) - L(o.y[0])) / (L(o.y[1]) - L(o.y[0])) : (v - o.y[0]) / (o.y[1] - o.y[0])));
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el.innerHTML = o.yt.map(v => `<path class="g" d="M${l} ${Y(v)}H${W - r}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yf(v)}</text>`).join('') + o.xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="${X(v) > W - 40 ? 'end' : X(v) < l + 10 ? 'start' : 'middle'}">${o.xf(v)}</text>`).join('') + S.map((s, i) => `<path class="l${'ab'[i]}" d="M${s.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L')}"/>`).join('') + '<path class="g x" stroke-width="1" d=""/>';
+  el.onpointermove = e => { const px = e.clientX - el.getBoundingClientRect().left; let i = 0, bd = 1e9; S[0].forEach((p, k) => { const d = Math.abs(X(p[0]) - px); if (d < bd) { bd = d; i = k; } }); const p = S[0][i]; el.lastChild.setAttribute('d', `M${X(p[0])} ${t}V${H - b}`); tip(e, `${o.xn}${o.xh ? o.xh(p[0]) : o.xf(o.xd ? +p[0].toFixed(o.xd) : p[0])}\nA ${o.yf(p[1])}\nB ${o.yf(S[1][i][1])}`); };
+  el.onpointerleave = () => { $('tip').hidden = true; el.lastChild.setAttribute('d', ''); };
+}
+
+/* ---------- catalogue view ---------- */
+let catRun = 0;
+async function catalogue() {
+  const me = ++catRun, all = [...chips.values()], q = $('find').value.trim().toLowerCase(), r = ready();
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (!diffs.has(pairKey(r[i].id, r[j].id))) { pairDiff(r[i], r[j]); await new Promise(f => setTimeout(f)); if (me !== catRun) return; }
+  const a = chips.get(A), s = $('sort').value, val = c => !c.an ? 1e9 : s === 'like' ? (a?.an && c !== a ? pairDiff(a, c) : -1) : s === 'cut' ? cutAt(c.an.M, 1024) : c.an.M.digi;
+  const show = all.filter(c => !q || [c.name, c.model, c.marking, c.date, c.notes].join(' ').toLowerCase().includes(q)).sort((x, y) => s === 'name' ? x.name.localeCompare(y.name, undefined, { numeric: true }) : val(x) - val(y));
+  $('list').innerHTML = show.map(c => {
+    const o = c.an ? r.filter(x => x !== c).map(x => [pairDiff(c, x), x]).sort((x, y) => x[0] - y[0])[0] : null, d = c.an ? dead(c) : [], m = c.an?.M;
+    return `<tr data-id="${esc(c.id)}"><td data-l="Chip"><span><b>${esc(c.name)}</b><br><span class="soft small">${esc([c.marking, c.date, c.demo ? 'simulated' : ''].filter(Boolean).join(', '))}</span></span></td><td data-l="Type">${esc(c.model)}</td>` + (m ? `<td data-l="Voices">${d.length ? 'Voice ' + d.join(', ') + ' dead' : 'All work'}</td><td class="n" data-l="Filter half way">${hz(cutAt(m, 1024))}</td><td class="n" data-l="Sampled drums">${m.digi.toFixed(0)} dB</td><td class="n" data-l="Hiss">${m.hiss.toFixed(0)} dB</td><td data-l="Most like">${o ? `${esc(o[1].name)}<br><span class="soft small">${o[0].toFixed(1)} dB apart</span>` : ''}</td>` : '<td colspan="5" data-l="">Preparing…</td>') + `<td data-l=""><span class="row" style="flex-wrap:nowrap;gap:6px"><button data-do="A">Use as A</button><button data-do="B">Use as B</button>${c.demo ? '' : '<button data-do="edit">Edit</button>'}</span></td></tr>`;
+  }).join('') || `<tr><td colspan="8">${q ? 'No chip matches that search.' : 'No chips yet. Use Add a chip to bring in a recording.'}</td></tr>`;
+  const C = cols(), mix = v => { const u = Math.min(1, v / 12); return `rgb(${C.mid.map((x, i) => Math.round(x + (C.a[i] - x) * u))})`; }, m = show.filter(c => c.an);
+  $('matrix').innerHTML = m.length < 2 ? '<p>Add at least two chips to see this.</p>' : `<table class="mat"><thead><tr><th></th>${m.map((c, i) => `<th title="${esc(c.name)}">${i + 1}</th>`).join('')}</tr></thead><tbody>${m.map((x, i) => `<tr><th>${i + 1}. ${esc(x.name)}</th>${m.map((y, j) => j >= i ? '<td></td>' : `<td><button data-a="${esc(x.id)}" data-b="${esc(y.id)}" aria-label="${esc(x.name)} and ${esc(y.name)}: ${pairDiff(x, y).toFixed(1)} dB" style="background:${mix(pairDiff(x, y))};color:${pairDiff(x, y) > 6 || isDark() ? '#fff' : '#1d1a16'}">${pairDiff(x, y).toFixed(1)}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('demoBtn').textContent = kv.hideDemos ? 'Show the demo chips' : 'Hide the demo chips';
+}
+addEventListener('claude:export', e => { if (view === 'catalogue') e.detail.setRows('#list', ready().map(c => ({ Chip: c.name, Type: c.model, Marking: c.marking, Date: c.date, 'Filter half way': hz(cutAt(c.an.M, 1024)), Notes: c.notes }))); });
+$('list').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; const id = b.closest('tr').dataset.id, w = b.dataset.do; if (w === 'edit') return edit(chips.get(id)); if (blind) { blind = null; blindUi(); } if (w === 'A') A = id; else B = id; options(); compare(); toast(`${chips.get(id).name} is now ${w}.`); };
+$('matrix').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (blind) { blind = null; blindUi(); } A = b.dataset.b; B = b.dataset.a; options(); show('compare'); compare(); };
+$('find').oninput = $('sort').onchange = catalogue;
+$('demoBtn').onclick = async () => { kv.hideDemos = !kv.hideDemos; saveKv(); if (kv.hideDemos) { DEMOS.forEach(d => chips.delete(d.id)); D = null; stop(); arrived(); } else { catalogue(); await addDemos(); } catalogue(); };
+
+/* ---------- add, edit, delete ---------- */
+function edit(c) {
+  editing = c; $('dlgT').textContent = c ? 'Edit chip' : 'Add a chip'; $('fileL').hidden = !!c; $('file').value = ''; $('dlgE').textContent = ''; $('del').hidden = !c; $('del').textContent = 'Delete chip'; $('save').disabled = false; $('save').textContent = 'Save';
+  for (const k of ['name', 'date', 'marking', 'notes']) $('f-' + k).value = c?.[k] || ''; $('f-model').value = c?.model || '6581'; $('dlg').showModal();
+}
+$('add').onclick = () => edit(null); $('cancel').onclick = () => $('dlg').close();
+$('file').onchange = () => { const f = $('file').files[0]; if (f && !$('f-name').value) $('f-name').value = f.name.replace(/\.[^.]+$/, '').slice(0, 60); };
+async function decode(file) {
+  const buf = await new OfflineAudioContext(1, 1, SR).decodeAudioData(await file.arrayBuffer()), o = new Float32Array(buf.length);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < o.length; i++) o[i] += d[i] / buf.numberOfChannels; } return o;
+}
+$('form').onsubmit = async e => {
+  e.preventDefault(); const meta = { name: $('f-name').value.trim(), model: $('f-model').value, date: $('f-date').value.trim(), marking: $('f-marking').value.trim(), notes: $('f-notes').value.trim() }, err = m => { $('dlgE').textContent = m; $('save').disabled = false; $('save').textContent = 'Save'; };
+  if (!meta.name) return err('Give the chip a name.');
+  let c = editing;
+  if (c) Object.assign(c, meta);
+  else {
+    const f = $('file').files[0]; if (!f) return err('Choose a recording of the test run.');
+    $('save').disabled = true; $('save').textContent = 'Checking…'; let x; try { x = await decode(f); } catch { return err('That file could not be read as audio.'); }
+    const r = await run('imp', x); if (r.error) return err(r.error);
+    c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), added: Date.now(), ...meta, pcm: r.pcm, an: r.an }; chips.set(c.id, c); B = c.id === A ? B : c.id; if (r.clipped) toast('Saved, but the recording is clipped. Record it again at a lower level for a fair comparison.');
+  }
+  await saveChip(c); $('dlg').close(); options(); compare(); if (view === 'catalogue') catalogue();
+};
+$('del').onclick = async () => {
+  if ($('del').textContent !== 'Really delete?') { $('del').textContent = 'Really delete?'; return; }
+  const c = editing; chips.delete(c.id); for (const k of [...diffs.keys()]) if (k.split('|').includes(c.id)) diffs.delete(k); await tx('chips', 'readwrite', s => s.delete(c.id)).catch(saveFail); $('dlg').close(); D = null; stop(); arrived(); catalogue();
+};
+
+/* ---------- files ---------- */
+const save = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e4); };
+if (framed) { document.querySelectorAll('.dl').forEach(b => b.disabled = true); $('noDl').hidden = false; }
+$('regs').onclick = () => save('sid-test-run.csv', new Blob(['time_us,register,value\n' + RUN.writes.map(w => `${Math.round(w[0] * 1e6)},${w[1]},${w[2]}`).join('\n') + '\n'], { type: 'text/csv' }));
+$('wav').onclick = () => { const c = chips.get(A); if (!c?.pcm) return; const h = new DataView(new ArrayBuffer(44)), s = (o, t) => [...t].forEach((x, i) => h.setUint8(o + i, x.charCodeAt())), n = c.pcm.length * 2; s(0, 'RIFF'); h.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, SR, true); h.setUint32(28, SR * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); s(36, 'data'); h.setUint32(40, n, true); save(c.name.replace(/[^\w -]/g, '') + '.wav', new Blob([h.buffer, c.pcm], { type: 'audio/wav' })); };
+const b64 = p => { const u = new Uint8Array(p.buffer, p.byteOffset, p.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+$('backup').onclick = () => { const own = [...chips.values()].filter(c => !c.demo), parts = ['{"app":"sid-chip-compare","version":1,"notes":' + JSON.stringify(kv.notes) + ',"blind":' + JSON.stringify(kv.blind) + ',"chips":[']; own.forEach((c, i) => parts.push((i ? ',' : '') + JSON.stringify({ id: c.id, name: c.name, model: c.model, marking: c.marking, date: c.date, notes: c.notes, added: c.added, pcm: b64(c.pcm) }))); parts.push(']}'); save('sid-chips-backup.json', new Blob(parts, { type: 'application/json' })); };
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; let j; try { j = JSON.parse(await f.text()); if (j.app !== 'sid-chip-compare' || !Array.isArray(j.chips)) throw 0; } catch { return toast('That is not a backup from this app.'); }
+  let n = 0, bad = 0;
+  for (const x of j.chips) { try { const u = Uint8Array.from(atob(x.pcm), c => c.charCodeAt(0)), pcm = new Int16Array(u.buffer); if (pcm.length !== RUN_LEN || !/^c\w+$/.test(x.id)) throw 0; const c = { id: x.id, added: +x.added || 0, pcm }; for (const k of ['name', 'model', 'marking', 'date', 'notes']) c[k] = String(x[k] ?? '').slice(0, 2000); c.an = (await run('an', pcm)).an; chips.set(c.id, c); for (const k of [...diffs.keys()]) if (k.split('|').includes(c.id)) diffs.delete(k); await saveChip(c); n++; } catch { bad++; } }
+  const obj = x => x && typeof x === 'object' ? x : {}; for (const [k, v] of Object.entries(obj(j.notes))) kv.notes[k] ??= String(v); for (const [k, v] of Object.entries(obj(j.blind))) if (Array.isArray(v)) kv.blind[k] ??= v; saveKv(); options(); arrived(); compare(); catalogue(); toast(`Restored ${n} chip${n === 1 ? '' : 's'}${bad ? `, ${bad} could not be read` : ''}.`);
+};
+
+/* ---------- wiring ---------- */
+function show(v) { view = v; for (const x of ['compare', 'catalogue', 'sounds']) { $('v-' + x).hidden = x !== v; $('t-' + x).setAttribute('aria-selected', x === v); } if (v !== 'compare') { if (blind) { blind = null; blindUi(); } stop(); } if (v === 'compare') draw(); if (v === 'catalogue') catalogue(); if (location.hash.slice(1) !== v) try { history.replaceState(null, '', '#' + v); } catch { } }
+for (const x of ['compare', 'catalogue', 'sounds']) $('t-' + x).onclick = () => show(x);
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['compare', 'catalogue', 'sounds'].includes(h)) show(h); });
+$('selA').onchange = e => { A = e.target.value; compare(); }; $('selB').onchange = e => { B = e.target.value; compare(); };
+$('swap').onclick = () => { [A, B] = [B, A]; options(); compare(); };
+$('play').onclick = () => { if (playing) { stop(); tick(); } else start(offset); };
+$('hearA').onclick = () => hear('A'); $('hearB').onclick = () => hear('B');
+$('loop').onchange = () => { if (playing) start(pos()); }; $('match').onchange = () => compare();
+$('part').onchange = e => select(sel.test, e.target.value === '' ? null : +e.target.value);
+$('hear').onclick = $('sounds').onclick = e => { const b = e.target.closest('[data-test]'); if (b) select(b.dataset.test, b.dataset.part ? +b.dataset.part : null); };
+$('note').oninput = e => { const k = pairKey(A, B); if (e.target.value) kv.notes[k] = e.target.value; else delete kv.notes[k]; clearTimeout(saveKv.t); saveKv.t = setTimeout(saveKv, 400); };
+addEventListener('keydown', e => { if (view !== 'compare' || $('dlg').open || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'checkbox') return; const k = e.key.toLowerCase(); if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } else if (k === 'a') hear('A'); else if (k === 'b') hear('B'); else if (k === 'x' && blind) hear('X'); });
+let rz; const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => view === 'compare' && draw(), 120); }); ro.observe(document.querySelector('main'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => show(view)); const mo = new MutationObserver(() => show(view)); mo.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+$('runLen').textContent = Math.round(RUN.dur); $('runList').innerHTML = TESTS.map(t => `<tr><td><b>${t.name}</b><br><span class="soft small">${t.hear}</span></td><td class="n">${(t.t1 - t.t0).toFixed(1)} s</td></tr>`).join('');
+
+(async () => {
+  try { [A, B] = JSON.parse(localStorage.sidLast); } catch { }
+  const h = location.hash.slice(1); show(['compare', 'catalogue', 'sounds'].includes(h) ? h : 'compare');
+  db = await openDb(); let own = []; try { kv = { ...kv, ...(await tx('kv', 'readonly', s => s.get('kv'))) }; own = await tx('chips', 'readonly', s => s.getAll()) || []; } catch { }
+  own.forEach(c => chips.set(c.id, c)); if (!kv.hideDemos) DEMOS.forEach(d => chips.set(d.id, { ...d, demo: true }));
+  arrived(); await Promise.all([...own.map(async c => { c.an = (await run('an', c.pcm)).an; arrived(); }), kv.hideDemos ? 0 : addDemos()]);
+  if (!db && !framed) toast('This browser is blocking storage, so added chips will not be kept.');
+})();
+}
+</script>
+</body></html>

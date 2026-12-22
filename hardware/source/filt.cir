@@ -1,0 +1,23 @@
+* audio path
+V1 sid 0 DC 6.5 AC 1
+Cc sid a 10u
+R1 a n 10k
+R2 n vm 30k
+Vm vm 0 1.65
+R3 n p 7.5k
+C2 p 0 330p
+C1 n o 660p
+E1 o1 0 p o 1e5
+Ro o1 o 1
+Rs o ad 470
+Ca ad 0 2.2n
+.ac dec 50 0.1 2meg
+.control
+run
+meas ac g1k find vdb(ad) at=1000
+meas ac g20 find vdb(ad) at=20
+meas ac g20k find vdb(ad) at=20000
+meas ac g200k find vdb(ad) at=200000
+meas ac g1m find vdb(ad) at=985000
+.endc
+.end
