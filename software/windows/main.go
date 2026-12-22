@@ -34,6 +34,19 @@ func fail(msg string) {
 	os.Exit(1)
 }
 
+// windowSize gives 1320 x 900 at 100% scaling, larger on scaled displays, and always small enough for the screen.
+func windowSize() (uint, uint) {
+	user32 := syscall.NewLazyDLL("user32.dll")
+	metric := func(i uintptr) uint { v, _, _ := user32.NewProc("GetSystemMetrics").Call(i); return uint(v) }
+	dpi := uint(96)
+	if p := user32.NewProc("GetDpiForSystem"); p.Find() == nil {
+		if v, _, _ := p.Call(); v > 0 {
+			dpi = uint(v)
+		}
+	}
+	return min(1320*dpi/96, metric(0)*94/100), min(900*dpi/96, metric(1)*86/100)
+}
+
 func main() {
 	testing := len(os.Args) == 3 && os.Args[1] == "-selftest"
 	base, err := os.UserCacheDir() // %LocalAppData%
@@ -54,16 +67,16 @@ func main() {
 			fail("This app needs the Microsoft Edge WebView2 Runtime. Get it from https://developer.microsoft.com/microsoft-edge/webview2/ and try again.")
 		}
 	}
+	width, height := windowSize()
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus:     true,
 		DataPath:      filepath.Join(dir, "data"),
-		WindowOptions: webview2.WindowOptions{Title: title, Width: 1320, Height: 900, Center: true, IconId: 1},
+		WindowOptions: webview2.WindowOptions{Title: title, Width: width, Height: height, Center: true, IconId: 1},
 	})
 	if w == nil {
 		fail("The app window could not be opened.")
 	}
 	defer w.Destroy()
-	w.SetSize(700, 500, webview2.HintMin)
 	if testing {
 		w.Bind("report", func(s string) {
 			if err := os.WriteFile(os.Args[2], []byte(s), 0o644); err != nil {
